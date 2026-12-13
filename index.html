@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تعليم الطفل العربي | أنشطة تفاعلية للأطفال من 5 إلى 12 سنة</title>
+  <meta name="description" content="منصة تعليمية عربية للأطفال من 5 إلى 12 سنة وذوي صعوبات التعلم: أنشطة تفاعلية في اللغة العربية والحساب وتنمية المهارات والمفاهيم واللغة والتواصل والقصص التعليمية.">
+  <meta name="theme-color" content="#FFC93C">
+  <link rel="icon" href="images/logo_arb_child.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#app">تخطَّ إلى المحتوى</a>
+
+  <header class="site-header">
+    <div class="container header-in">
+      <a class="brand" href="#/" aria-label="الصفحة الرئيسية">
+        <img class="brand-logo" src="images/logo_arb_child.png" alt="شعار تعليم الطفل العربي" onerror="this.outerHTML='<span class=&quot;brand-mark&quot;>📚</span>'">
+        <span class="brand-text">تعليم الطفل <b>العربي</b></span>
+      </a>
+      <nav class="nav" aria-label="القائمة الرئيسية">
+        <a href="#/" data-nav="home">الرئيسية</a>
+        <a href="#/student" data-nav="student" class="nav-student">🧑‍🎓 الطلاب</a>
+        <a href="#/activities" data-nav="activities">الأنشطة</a>
+        <a href="#/posters" data-nav="posters">البوسترات</a>
+        <a href="#/tools" data-nav="tools">الأدوات والكتب</a>
+      </nav>
+      <div class="a11y" role="group" aria-label="أدوات المساعدة">
+        <button id="btn-auto" class="a11y-btn" title="القراءة الصوتية التلقائية" aria-pressed="false">🔊 <span>قراءة تلقائية</span></button>
+        <button id="btn-font" class="a11y-btn" title="تكبير الخط">أ+ <span>حجم الخط</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="wave" aria-hidden="true"></div>
+    <div class="container footer-in">
+      <div class="f-brand">
+        <img class="brand-logo" src="images/logo_arb_child.png" alt="" onerror="this.outerHTML='<span class=&quot;brand-mark&quot;>📚</span>'">
+        <div>
+          <strong>تعليم الطفل العربي</strong>
+          <p>تعلّم بالمرح، خطوة بخطوة، لكل طفل.</p>
+        </div>
+      </div>
+      <div>
+        <h4>تابعونا على</h4>
+        <div id="social" class="social"></div>
+      </div>
+    </div>
+    <div class="copy">© <span id="year"></span> تعليم الطفل العربي — جميع الحقوق محفوظة</div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="student.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
