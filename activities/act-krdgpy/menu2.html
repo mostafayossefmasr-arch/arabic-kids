@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تدريبات الساعة — اختر التدريب</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{font-family:'Comic Sans MS','Segoe UI',Tahoma,sans-serif;min-height:100vh;
+ background:linear-gradient(180deg,#f3f9ff,#dceafe);
+ display:flex;flex-direction:column;align-items:center;position:relative}
+.logo{position:absolute;top:14px;right:16px;width:78px;height:78px;object-fit:contain;opacity:.92}
+.logo-fb{position:absolute;top:14px;right:16px;width:78px;height:78px;border-radius:16px;background:#fff;
+ display:none;align-items:center;justify-content:center;font-size:40px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+h1{margin:22px 0 14px;font-size:38px;color:#2b5fc7;text-shadow:0 3px 0 #fff}
+.settings{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;padding:0 14px}
+.sgroup{background:#fff;border:2px solid #dbe7f7;border-radius:16px;padding:10px 16px 12px;
+ box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.sgroup .lbl{font-size:17px;font-weight:bold;color:#2b5fc7;margin-bottom:8px;text-align:center}
+.pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pill input{display:none}
+.pill span{display:inline-block;padding:7px 14px;border-radius:30px;border:2px solid #c7d9f2;
+ font-size:15px;font-weight:bold;color:#475569;cursor:pointer;transition:.15s}
+.pill input:checked+span{background:#2b5fc7;color:#fff;border-color:#1e4fae}
+.cards{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+.card{width:190px;padding:22px 16px 18px;border-radius:26px;cursor:pointer;text-align:center;color:#fff;
+ transition:transform .18s;box-shadow:0 10px 22px rgba(0,0,0,.16);text-decoration:none;display:block}
+.card:hover{transform:translateY(-8px) scale(1.04)}
+.card:active{transform:scale(.97)}
+.card .ic{width:62px;height:62px;margin:0 auto 10px;background:rgba(255,255,255,.25);border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:34px;border:3px solid rgba(255,255,255,.55)}
+.card .t{font-size:21px;font-weight:bold;text-shadow:0 2px 3px rgba(0,0,0,.25)}
+.blue{background:linear-gradient(160deg,#4f8ef7,#2b5fc7)}
+.red{background:linear-gradient(160deg,#ff7043,#e53935)}
+.orange{background:linear-gradient(160deg,#ffb74d,#f57c00)}
+.green{background:linear-gradient(160deg,#66bb6a,#2e7d32)}
+.exit-btn{margin:auto 0 28px;background:none;border:none;cursor:pointer;transition:transform .15s;padding-top:26px}
+.exit-btn:hover{transform:scale(1.06)}
+.exit-btn img{width:65px;filter:drop-shadow(0 5px 10px rgba(0,0,0,.2))}
+.exit-fb{display:none;font-size:18px;font-weight:bold;color:#fff;background:linear-gradient(#ef5350,#c62828);
+ padding:8px 30px;border-radius:50px;box-shadow:0 6px 0 #8e0000}
+.exit-btn.noimg .exit-fb{display:block}
+</style>
+</head>
+<body>
+
+<img class="logo" src="images/logo.png"
+     onerror="this.style.display='none';document.getElementById('logoFb').style.display='flex'">
+<div id="logoFb" class="logo-fb">⏰</div>
+
+<h1>اختر نوع التدريب</h1>
+
+<div class="settings">
+  <div class="sgroup">
+    <div class="lbl">المستوى</div>
+    <div class="pills">
+      <label class="pill"><input type="radio" name="level" value="1" checked><span>⭐ ساعات كاملة</span></label>
+      <label class="pill"><input type="radio" name="level" value="2"><span>⭐⭐ أنصاف وأرباع</span></label>
+      <label class="pill"><input type="radio" name="level" value="3"><span>⭐⭐⭐ خطوات 5 دقائق</span></label>
+      <label class="pill"><input type="radio" name="level" value="4"><span>⭐⭐⭐⭐ أي دقيقة</span></label>
+    </div>
+  </div>
+  <div class="sgroup">
+    <div class="lbl">عدد الأسئلة</div>
+    <div class="pills">
+      <label class="pill"><input type="radio" name="cnt" value="5"><span>5</span></label>
+      <label class="pill"><input type="radio" name="cnt" value="10" checked><span>10</span></label>
+      <label class="pill"><input type="radio" name="cnt" value="15"><span>15</span></label>
+    </div>
+  </div>
+</div>
+
+<div class="cards">
+  <a class="card blue" href="#" onclick="go('read');return false;">
+    <div class="ic">🕐</div><div class="t">ما الوقت؟</div>
+  </a>
+  <a class="card red" href="#" onclick="go('set');return false;">
+    <div class="ic">🎯</div><div class="t">اضبط الساعة العقارب</div>
+  </a>
+  <a class="card orange" href="#" onclick="go('setd');return false;">
+    <div class="ic">⏱️</div><div class="t">اضبط الساعة الرقمية</div>
+  </a>
+  <a class="card green" href="#" onclick="go('digital');return false;">
+    <div class="ic">🔢</div><div class="t">طابِق العقارب</div>
+  </a>
+</div>
+
+<button class="exit-btn" onclick="doExit()">
+  <img src="images/Exit.png" alt="خروج"
+       onerror="this.closest('button').classList.add('noimg'); this.remove()">
+  <span class="exit-fb">✖ خروج</span>
+</button>
+
+<script>
+function go(t){
+  const level = document.querySelector('input[name=level]:checked').value;
+  const cnt   = document.querySelector('input[name=cnt]:checked').value;
+  const el = document.documentElement;
+  const p = el.requestFullscreen ? el.requestFullscreen().catch(()=>{}) : Promise.resolve();
+  p.finally(()=> location.href = `train.html?type=${t}&level=${level}&count=${cnt}`);
+}
+function doExit(){
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  setTimeout(()=>{
+    window.open('','_self'); window.close();
+    setTimeout(()=> location.href = 'index.html', 350);
+  }, 250);
+}
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{ if(['F11','F12'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('dragstart', e=>e.preventDefault());
+</script>
+</body>
+</html>
+
