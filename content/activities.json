@@ -850,5 +850,16 @@
     "instruction": "احذر السمك الكبير",
     "type": "custom",
     "path": "activities/act-pgg1v3/index.html"
+  },
+  {
+    "id": "act-s7s3xc8mxmru3ai",
+    "cat": "skills",
+    "icon": "🕰️",
+    "title": "تعليم الساعة",
+    "age": "٥–٩ سنوات",
+    "desc": "تعليم الساعة العقارب والرقمية",
+    "instruction": "انظر جيدا ونفذ المطلوب منك",
+    "type": "custom",
+    "path": "activities/act-krdgpy/index.html"
   }
 ]
