@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نشاط تعليم الساعة</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Comic Sans MS','Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#fff,#f0f6ff);
+ color:#333;padding:6px;min-height:100vh;display:flex;flex-direction:column;align-items:center;
+ user-select:none;overflow:hidden}
+.hint{color:#999;font-style:italic;text-align:center;margin:2px 0 6px;font-size:15px}
+/* ===== الشريط العلوي ===== */
+.topbar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:4px 12px}
+.home-btn{font-size:25px;background:#fff;border:3px solid #2b5fc7;border-radius:14px;
+ width:52px;height:52px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .15s}
+.home-btn:hover{background:#e8f1ff;transform:scale(1.08)}
+.home-btn:active{transform:scale(.94)}
+.mode-title{font-size:23px;color:#2b5fc7;font-weight:bold;flex:1;text-align:center}
+.tb-logo{width:56px;height:56px;object-fit:contain}
+.main{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;align-items:flex-start;width:100%;flex:1}
+.clock-area{flex:1 1 480px;max-width:560px;min-width:300px}
+svg{width:100%;height:auto;display:block;touch-action:none}
+#minHand,#hourHand{cursor:grab}
+.grabbing{cursor:grabbing !important}
+.panel{flex:0 1 270px;min-width:250px;display:flex;flex-direction:column;gap:18px}
+
+/* ===== الساعة الرقمية ===== */
+.tablet{background:linear-gradient(#4a4a4a,#333);border-radius:16px;padding:14px 14px 10px;
+ box-shadow:0 5px 14px rgba(0,0,0,.35);position:relative;max-width:250px;margin:0 auto}
+.tablet .dot{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:7px;height:7px;
+ background:#151515;border-radius:50%}
+.screen{background:#0c0c0c;border-radius:8px;padding:12px 8px 8px;text-align:center;border:1px solid #000}
+.digits{font-family:Consolas,'Courier New',monospace;font-size:50px;font-weight:bold;letter-spacing:2px;line-height:1}
+.digits .h{color:#ff5a5a;text-shadow:0 0 10px rgba(255,90,90,.55)}
+.digits .m{color:#5ec8ff;text-shadow:0 0 10px rgba(94,200,255,.55)}
+.digits .colon{color:#eee;animation:blink 1s step-start infinite}
+@keyframes blink{50%{opacity:.25}}
+.ampm{color:#fff;font-size:15px;margin-top:4px;font-weight:bold}
+.dlabels{display:flex;gap:8px;justify-content:center;margin-top:9px}
+.dlabels span{flex:1;background:#8d8d8d;color:#fff;padding:4px 0;border-radius:4px;font-size:14px;text-align:center}
+/* أسهم التعديل الجانبية */
+.dt-flex{display:flex;align-items:center;justify-content:center;gap:16px}
+.side-arrows{display:flex;flex-direction:column;gap:12px}
+.updown{width:54px;height:54px;border:none;border-radius:14px;font-size:24px;font-weight:bold;
+ color:#fff;cursor:pointer;transition:transform .1s;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.updown:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.updown.h{background:linear-gradient(#ff7043,#e53935)}
+.updown.m{background:linear-gradient(#42a5f5,#1e88e5)}
+
+/* ===== الخيارات ===== */
+.options{display:flex;flex-direction:column;gap:9px;font-size:16px;background:#f7f9fc;
+ border:1px solid #e2e8f0;border-radius:10px;padding:14px}
+.options label{display:flex;align-items:center;gap:9px;cursor:pointer}
+.options input[type=checkbox]{width:18px;height:18px;accent-color:#2b6cd4;cursor:pointer;flex:none}
+.options input[type=radio]{width:16px;height:16px;accent-color:#2b6cd4;cursor:pointer;flex:none}
+.options small{color:#999;font-size:12px}
+.subopts{margin:2px 0 0 30px;display:flex;flex-direction:column;gap:5px;color:#bbb}
+.subopts.on{color:#444}
+.subopts label{font-size:14px;gap:7px}
+/* مجموعة شكل واجهة الساعة */
+.facegrp{border-top:2px dashed #d5e2f5;padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.facegrp .flbl{font-size:14px;font-weight:bold;color:#2b5fc7}
+.facegrp label{font-size:15px;gap:8px}
+
+/* ===== الأسهم ===== */
+.arrows{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:20px;width:100%;max-width:960px}
+.arrow{border:none;color:#fff;font-family:inherit;font-weight:bold;font-size:17px;
+ width:88px;height:46px;cursor:pointer;display:flex;align-items:center;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.arrow.red{background:#e53935;clip-path:polygon(0 50%,28% 0,100% 0,100% 100%,28% 100%);justify-content:flex-end;padding-right:18px}
+.arrow.green{background:#43a047;clip-path:polygon(0 0,72% 0,100% 50%,72% 100%,0 100%);justify-content:flex-start;padding-left:18px}
+.arrow:hover{filter:brightness(1.08)}
+.arrow:active{filter:brightness(.8)}
+.footnote{color:#b5b5b5;font-size:13px;margin-top:12px;text-align:center}
+
+/* ===== عناصر SVG ===== */
+.num{font:40px 'Comic Sans MS',cursive;fill:#1a1a1a;text-anchor:middle;dominant-baseline:central}
+.mnum{font:13px 'Comic Sans MS',cursive;fill:#9e9e9e;text-anchor:middle;dominant-baseline:central}
+.mnumall{font:9.5px 'Comic Sans MS',cursive;fill:#9e9e9e;text-anchor:middle;dominant-baseline:central}
+.pt{font:italic 15px 'Comic Sans MS',cursive;fill:#c4c4c4;text-anchor:middle}
+
+/* ===== أوضاع التشغيل ===== */
+body.mode-analog .dt-flex,
+body.mode-analog #optDigital{display:none}
+body.mode-digital .clock-area,
+body.mode-digital .options,
+body.mode-digital .hint,
+body.mode-digital .footnote{display:none}
+body.mode-digital .main{align-items:center}
+body.mode-digital .panel{display:none}
+body.mode-digital .dt-flex{width:min(560px,92vw);margin:0 auto}
+body.mode-digital .tablet{max-width:none;width:100%}
+body.mode-digital .screen{padding:26px 12px}
+body.mode-digital .digits{font-size:clamp(60px,10vw,96px)}
+body.mode-digital .ampm{font-size:24px}
+body.mode-digital .dlabels span{font-size:19px;padding:7px 0}
+body.mode-digital .updown{width:76px;height:76px;font-size:34px;border-radius:18px}
+body.mode-digital .side-arrows{gap:18px}
+
+/* الوضع المدمج: العقارب والرقمية جنباً إلى جنب */
+body.mode-both .main{align-items:center;gap:20px}
+body.mode-both .clock-area{flex:0 1 auto;width:min(48vh,460px);min-width:0}
+body.mode-both .dt-flex{flex:0 0 auto}
+body.mode-both .tablet{max-width:290px}
+body.mode-both .digits{font-size:56px}
+body.mode-both .panel{flex:0 1 265px;min-width:235px}
+body.mode-both .options{gap:7px;padding:11px}
+body.mode-both .facegrp{gap:6px}
+body.mode-both .arrows{margin-top:10px}
+
+/* ===== شاشة إجبار الشاشة الكاملة ===== */
+#fsOverlay{position:fixed;inset:0;background:rgba(15,32,68,.95);z-index:9999;display:none;
+ align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;cursor:pointer;text-align:center}
+#fsOverlay .big{font-size:70px}
+#fsOverlay .txt{font-size:30px;font-weight:bold}
+#fsOverlay .sm{font-size:16px;opacity:.75}
+</style>
+</head>
+<body>
+
+<div id="fsOverlay">
+  <div class="big">🔒</div>
+  <div class="txt">اضغط في أي مكان للمتابعة</div>
+  <div class="sm">يحتاج التطبيق لوضع الشاشة الكاملة</div>
+</div>
+
+<div class="topbar">
+  <button class="home-btn" onclick="location.href='menu1.html'" title="الرئيسية">🏠</button>
+  <div class="mode-title" id="modeTitle"></div>
+  <img class="tb-logo" src="images/logo.png" onerror="this.style.display='none'">
+</div>
+
+<div class="hint">✋ Please drag the hands slowly here — اسحب العقارب ببطء من هنا</div>
+
+<div class="main">
+  <div class="clock-area">
+    <svg id="clock" viewBox="0 0 400 400">
+      <!-- إطار الساعة والوجه -->
+      <circle cx="200" cy="200" r="192" fill="#3e6ed5"/>
+      <circle cx="200" cy="200" r="192" fill="none" stroke="#2c55b0" stroke-width="3"/>
+      <circle cx="200" cy="200" r="168" fill="#ffffff"/>
+      <!-- المنطقة الزرقاء: الدقائق الماضية منذ بداية الساعة -->
+      <path id="shade" fill="#a9dbf5" d=""/>
+      <g id="minNums"></g>
+      <g id="minNumsAll"></g>
+      <g id="quarterDots"></g>
+      <g id="allDots"></g>
+      <g id="pastTo">
+        <text class="pt" x="305" y="207">past</text>
+        <text class="pt" x="95" y="207">to</text>
+      </g>
+      <g id="numbers"></g>
+      <!-- عقرب الدقائق (أزرق بسهم) -->
+      <g id="minHand">
+        <polygon points="200,58 219,94 207,94 207,215 193,215 193,94 181,94"
+                 fill="#3e6ed5" stroke="#274a9e" stroke-width="2.5" stroke-linejoin="round"/>
+        <line x1="200" y1="215" x2="200" y2="70" stroke="rgba(0,0,0,0)" stroke-width="36"/>
+      </g>
+      <!-- عقرب الساعات (أحمر سميك) -->
+      <g id="hourHand">
+        <line x1="200" y1="218" x2="200" y2="110" stroke="#e53935" stroke-width="19" stroke-linecap="round"/>
+        <line x1="200" y1="218" x2="200" y2="110" stroke="rgba(0,0,0,0)" stroke-width="40"/>
+      </g>
+      <circle cx="200" cy="200" r="10" fill="#8b1a1a" stroke="#5c0f0f" stroke-width="3"/>
+    </svg>
+  </div>
+
+  <!-- الشاشة الرقمية مع أسهم التعديل (جنب الساعة العقارب) -->
+  <div class="dt-flex" id="dtFlex">
+    <!-- أسهم الساعات: يسار الساعة -->
+    <div class="side-arrows">
+      <button class="updown h" onclick="nudge(60)">▲</button>
+      <button class="updown h" onclick="nudge(-60)">▼</button>
+    </div>
+
+    <div class="tablet" id="tablet">
+      <div class="dot"></div>
+      <div class="screen">
+        <div class="digits"><span class="h" id="dh">10</span><span class="colon">:</span><span class="m" id="dm">45</span></div>
+        <div class="ampm" id="ampm">AM</div>
+      </div>
+      <div class="dlabels"><span>hours</span><span>minutes</span></div>
+    </div>
+
+    <!-- أسهم الدقائق: يمين الساعة -->
+    <div class="side-arrows">
+      <button class="updown m" onclick="nudge(1)">▲</button>
+      <button class="updown m" onclick="nudge(-1)">▼</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <!-- لوحة الخيارات -->
+    <div class="options">
+      <label><input type="checkbox" id="chkHour" checked> hour hand <small>(عقرب الساعات)</small></label>
+      <label><input type="checkbox" id="chkMin" checked> minute hand <small>(عقرب الدقائق)</small></label>
+      <label><input type="checkbox" id="chkPastTo" checked> past/to <small>(و/إلا)</small></label>
+      <label><input type="checkbox" id="chkMinNums"> min numbers <small>(أرقام الدقائق)</small></label>
+      <label><input type="checkbox" id="chkMinNumsAll"> all minutes <small>(كل الدقائق 1-60)</small></label>
+
+      <div class="subopts" id="subopts">
+        <label><input type="radio" name="minMode" value="pt" checked> past/to</label>
+        <label><input type="radio" name="minMode" value="total"> total mins</label>
+      </div>
+
+      <!-- شكل واجهة الساعة: 4 أوضاع متبادلة -->
+      <div class="facegrp">
+        <div class="flbl">🕐 شكل واجهة الساعة:</div>
+        <label><input type="radio" name="faceMode" value="en" checked> English numbers <small>(أرقام 1-12)</small></label>
+        <label><input type="radio" name="faceMode" value="roman"> Roman numerals <small>(أرقام رومانية)</small></label>
+        <label><input type="radio" name="faceMode" value="qdots"> 4 quarter dots <small>(4 نقاط فقط)</small></label>
+        <label><input type="radio" name="faceMode" value="alldots"> 12 dots <small>(12 نقطة)</small></label>
+      </div>
+
+      <label id="optClock"><input type="checkbox" id="chkClock" checked> show clock <small>(إظهار الساعة)</small></label>
+      <label id="optDigital"><input type="checkbox" id="chkDigital" checked> show digital <small>(إظهار الرقمية)</small></label>
+    </div>
+  </div>
+</div>
+
+<div class="arrows" id="arrows"></div>
+<div class="footnote">* اسحب العقارب ببطء شديد عند الرقم 12 حتى لا تفوتك ساعة كاملة 😊</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const svg = $('clock');
+const state = { total: 10*60 + 45 };   // نبدأ بـ 10:45
+const ROMANS = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+/* ===== تحديد الوضع ===== */
+let mode = new URLSearchParams(location.search).get('mode') || 'both';
+if(!['analog','digital','both'].includes(mode)) mode = 'both';
+document.body.classList.add('mode-'+mode);
+ $('modeTitle').textContent = {
+  analog:'نشاط الساعة العقارب 🕐', digital:'نشاط الساعة الرقمية 🔢', both:'الوضع المدمج 🕒'
+}[mode];
+document.title = $('modeTitle').textContent;
+if(mode==='analog'){ $('chkDigital').checked = false; }
+if(mode==='digital'){ $('chkClock').checked = false; }
+
+// نقطة على محيط الساعة بزاوية معينة (0 = رقم 12)
+function polar(r, deg){
+  const a = deg * Math.PI / 180;
+  return [200 + r*Math.sin(a), 200 - r*Math.cos(a)];
+}
+
+/* ===== بناء الأرقام 1-12 ===== */
+const numEls = [];
+for(let i=1; i<=12; i++){
+  const [x,y] = polar(128, i*30);
+  const t = document.createElementNS(NS,'text');
+  t.setAttribute('x',x); t.setAttribute('y',y);
+  t.setAttribute('class','num');
+  t.textContent = i;
+  $('numbers').appendChild(t);
+  numEls.push(t);
+}
+
+/* ===== أرقام الدقائق الصغيرة (كل 5 دقائق) ===== */
+for(let m=5; m<=55; m+=5){
+  const [x,y] = polar(158, m*6);
+  const t = document.createElementNS(NS,'text');
+  t.setAttribute('x',x); t.setAttribute('y',y);
+  t.setAttribute('class','mnum');
+  t.dataset.total = m;
+  t.dataset.pt = (m<=30) ? m : 60-m;
+  $('minNums').appendChild(t);
+}
+
+/* ===== كل الدقائق 1-60 ===== */
+for(let m=1; m<=60; m++){
+  const [x,y] = polar(158, m*6);
+  const t = document.createElementNS(NS,'text');
+  t.setAttribute('x',x); t.setAttribute('y',y);
+  t.setAttribute('class','mnumall');
+  t.textContent = m;
+  $('minNumsAll').appendChild(t);
+}
+
+/* ===== نقاط الأرباع الكبيرة: 12/3/6/9 ===== */
+for(let q=0; q<4; q++){
+  const [x,y] = polar(155, q*90);
+  const c = document.createElementNS(NS,'circle');
+  c.setAttribute('cx',x.toFixed(1));
+  c.setAttribute('cy',y.toFixed(1));
+  c.setAttribute('r','8');
+  c.setAttribute('fill','#e53935');
+  $('quarterDots').appendChild(c);
+}
+
+/* ===== كل النقاط: 4 كبيرة حمراء + 8 صغيرة سوداء ===== */
+for(let i=0; i<12; i++){
+  const [x,y] = polar(155, i*30);
+  const big = (i%3===0);
+  const c = document.createElementNS(NS,'circle');
+  c.setAttribute('cx',x.toFixed(1));
+  c.setAttribute('cy',y.toFixed(1));
+  c.setAttribute('r', big ? '8' : '4.5');
+  c.setAttribute('fill', big ? '#e53935' : '#1a1a1a');
+  $('allDots').appendChild(c);
+}
+
+/* ===== أزرار الأسهم ===== */
+[-60,-30,-15,-5,-1,1,5,15,30,60].forEach(d=>{
+  const b = document.createElement('button');
+  b.className = 'arrow ' + (d<0 ? 'red' : 'green');
+  b.textContent = (d>0?'+':'') + d;
+  b.title = (d>0?'إضافة ':'خصم ') + Math.abs(d) + ' دقيقة';
+  b.onclick = ()=>{ state.total = (state.total + d + 1440) % 1440; render(); };
+  $('arrows').appendChild(b);
+});
+
+/* أسهم الساعة الرقمية */
+function nudge(mins){
+  state.total = (state.total + mins + 1440) % 1440;
+  render();
+}
+
+/* ===== التحديث الشامل ===== */
+function render(){
+  const t = state.total;
+  const h = Math.floor(t/60) % 24;
+  const m = t % 60;
+
+  $('hourHand').setAttribute('transform', `rotate(${(h%12)*30 + m*0.5} 200 200)`);
+  $('minHand').setAttribute('transform', `rotate(${m*6} 200 200)`);
+
+  // المنطقة الزرقاء: من 12 مع عقرب الدقائق (الدقائق الماضية)
+  if(m === 0){
+    $('shade').setAttribute('d','');
+  } else {
+    const [x1,y1] = polar(165, m*6);
+    const large = (m*6) > 180 ? 1 : 0;
+    $('shade').setAttribute('d',
+      `M200,200 L200,35 A165,165 0 ${large} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z`);
+  }
+
+  $('dh').textContent   = String(h%12 === 0 ? 12 : h%12).padStart(2,'0');
+  $('dm').textContent   = String(m).padStart(2,'0');
+  $('ampm').textContent = h < 12 ? 'AM' : 'PM';
+}
+
+/* ===== السحب (ماوس + لمس) ===== */
+function evtAngle(e){
+  const r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 400 / r.width;
+  const y = (e.clientY - r.top)  * 400 / r.height;
+  return (Math.atan2(x-200, -(y-200)) * 180/Math.PI + 360) % 360;
+}
+function makeDraggable(el, isHour){
+  el.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('grabbing');
+    const move = ev=>{
+      const ang = evtAngle(ev);
+      if(isHour){
+        const target = Math.round(ang*2);
+        let delta = target - state.total % 720;
+        if(delta > 360) delta -= 720;
+        if(delta < -360) delta += 720;
+        state.total = (state.total + delta + 1440) % 1440;
+      } else {
+        const target = Math.round(ang/6) % 60;
+        let delta = target - state.total % 60;
+        if(delta > 30) delta -= 60;
+        if(delta < -30) delta += 60;
+        state.total = (state.total + delta + 1440) % 1440;
+      }
+      render();
+    };
+    const up = ()=>{
+      el.classList.remove('grabbing');
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  });
+}
+makeDraggable($('hourHand'), true);
+makeDraggable($('minHand'), false);
+
+/* ===== ربط الخيارات ===== */
+function bind(id, fn){
+  const el = $(id);
+  const apply = ()=> fn(el.checked);
+  el.addEventListener('change', apply);
+  apply();
+}
+bind('chkHour',    v=> $('hourHand').style.visibility = v?'visible':'hidden');
+bind('chkMin',     v=> $('minHand').style.visibility  = v?'visible':'hidden');
+bind('chkPastTo',  v=> $('pastTo').style.display      = v?'':'none');
+bind('chkClock',   v=> $('clock').style.visibility    = v?'visible':'hidden');
+bind('chkDigital', v=> $('dtFlex').style.display      = v?'':'none');
+
+function applyMinMode(){
+  const md = document.querySelector('input[name=minMode]:checked').value;
+  document.querySelectorAll('.mnum').forEach(t=>{
+    t.textContent = (md === 'pt') ? t.dataset.pt : t.dataset.total;
+  });
+}
+bind('chkMinNums', v=>{
+  $('minNums').style.display = v ? '' : 'none';
+  $('subopts').classList.toggle('on', v);
+  document.querySelectorAll('#subopts input').forEach(r=> r.disabled = !v);
+  if(v) applyMinMode();
+  if(v && $('chkMinNumsAll').checked){
+    $('chkMinNumsAll').checked = false;
+    $('minNumsAll').style.display = 'none';
+  }
+});
+bind('chkMinNumsAll', v=>{
+  $('minNumsAll').style.display = v ? '' : 'none';
+  if(v && $('chkMinNums').checked){
+    $('chkMinNums').checked = false;
+    $('minNums').style.display = 'none';
+    $('subopts').classList.remove('on');
+    document.querySelectorAll('#subopts input').forEach(r=> r.disabled = true);
+  }
+});
+document.querySelectorAll('input[name=minMode]').forEach(r=>
+  r.addEventListener('change', applyMinMode));
+
+/* ===== شكل واجهة الساعة: أرقام / روماني / 4 نقاط / 12 نقطة ===== */
+function applyFaceMode(){
+  const fm = document.querySelector('input[name=faceMode]:checked').value;
+  const showNums = (fm === 'en' || fm === 'roman');
+  $('numbers').style.display     = showNums ? '' : 'none';
+  $('quarterDots').style.display = (fm === 'qdots')   ? '' : 'none';
+  $('allDots').style.display     = (fm === 'alldots') ? '' : 'none';
+  numEls.forEach((t,i)=> t.textContent = (fm === 'roman') ? ROMANS[i] : i+1);
+}
+document.querySelectorAll('input[name=faceMode]').forEach(r=>
+  r.addEventListener('change', applyFaceMode));
+applyFaceMode();
+
+render();
+
+/* ===== الحماية والشاشة الكاملة ===== */
+const fsOverlay = $('fsOverlay');
+function ensureFS(){
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen()
+      .then(()=> fsOverlay.style.display='none')
+      .catch(()=> fsOverlay.style.display='flex');
+  }
+}
+fsOverlay.addEventListener('click', ensureFS);
+document.addEventListener('fullscreenchange', ()=>{
+  if(document.fullscreenElement){ fsOverlay.style.display='none'; }
+  else { ensureFS(); }
+});
+window.addEventListener('load', ()=>{ if(!document.fullscreenElement) fsOverlay.style.display='flex'; });
+
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('dragstart', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{
+  if(['F11','F12','F5'].includes(e.key)) return e.preventDefault();
+  const k = (e.key||'').toUpperCase();
+  if(e.ctrlKey && e.shiftKey && ['I','J','C'].includes(k)) return e.preventDefault();
+  if(e.ctrlKey && ['U','S','P','R'].includes(k)) return e.preventDefault();
+  if(e.key === 'Escape'){
+    e.preventDefault();
+    if(!document.fullscreenElement) ensureFS();
+  }
+});
+</script>
+</body>
+</html>
+
