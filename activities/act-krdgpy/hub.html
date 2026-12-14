@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعليم الساعة — اختر التطبيق</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{font-family:'Comic Sans MS','Segoe UI',Tahoma,sans-serif;min-height:100vh;
+ background:linear-gradient(180deg,#f3f9ff,#dceafe);
+ display:flex;flex-direction:column;align-items:center;position:relative}
+.logo{position:absolute;top:14px;right:16px;width:78px;height:78px;object-fit:contain;opacity:.92}
+.logo-fb{position:absolute;top:14px;right:16px;width:78px;height:78px;border-radius:16px;background:#fff;
+ display:none;align-items:center;justify-content:center;font-size:40px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+h1{margin:30px 0 40px;font-size:40px;color:#2b5fc7;text-shadow:0 3px 0 #fff}
+.cards{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+.card{width:280px;padding:34px 20px 28px;border-radius:30px;cursor:pointer;text-align:center;color:#fff;
+ transition:transform .18s;box-shadow:0 12px 26px rgba(0,0,0,.18);text-decoration:none;display:block}
+.card:hover{transform:translateY(-10px) scale(1.05)}
+.card:active{transform:scale(.97)}
+.card .ic{width:100px;height:100px;margin:0 auto 16px;background:rgba(255,255,255,.25);border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:54px;border:4px solid rgba(255,255,255,.55)}
+.card .t{font-size:28px;font-weight:bold;text-shadow:0 2px 3px rgba(0,0,0,.25)}
+.card .d{font-size:16px;opacity:.92;margin-top:10px;line-height:1.5}
+.blue{background:linear-gradient(160deg,#4f8ef7,#2b5fc7)}
+.orange{background:linear-gradient(160deg,#ffb74d,#ef6c00)}
+.exit-btn{margin:auto 0 28px;background:none;border:none;cursor:pointer;transition:transform .15s;padding-top:30px}
+.exit-btn:hover{transform:scale(1.06)}
+.exit-btn img{width:65px;filter:drop-shadow(0 5px 10px rgba(0,0,0,.2))}
+.exit-fb{display:none;font-size:18px;font-weight:bold;color:#fff;background:linear-gradient(#ef5350,#c62828);
+ padding:8px 30px;border-radius:50px;box-shadow:0 6px 0 #8e0000}
+.exit-btn.noimg .exit-fb{display:block}
+</style>
+</head>
+<body>
+
+<img class="logo" src="images/logo.png"
+     onerror="this.style.display='none';document.getElementById('logoFb').style.display='flex'">
+<div id="logoFb" class="logo-fb">⏰</div>
+
+<h1>اختر التطبيق</h1>
+
+<div class="cards">
+  <a class="card blue" href="#" onclick="go('menu1.html');return false;">
+    <div class="ic">🕐</div>
+    <div class="t">تعلّم الساعة</div>
+    <div class="d">استكشف الساعة العقارب والرقمية بحرية</div>
+  </a>
+  <a class="card orange" href="#" onclick="go('menu2.html');return false;">
+    <div class="ic">🎯</div>
+    <div class="t">تدريبات الساعة</div>
+    <div class="d">أسئلة وتدريبات وتحديات ممتعة</div>
+  </a>
+</div>
+
+<button class="exit-btn" onclick="doExit()">
+  <img src="images/Exit.png" alt="خروج"
+       onerror="this.closest('button').classList.add('noimg'); this.remove()">
+  <span class="exit-fb">✖ خروج</span>
+</button>
+
+<script>
+function go(page){
+  const el = document.documentElement;
+  const p = el.requestFullscreen ? el.requestFullscreen().catch(()=>{}) : Promise.resolve();
+  p.finally(()=> location.href = page);
+}
+function doExit(){
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  setTimeout(()=>{
+    window.open('','_self'); window.close();
+    setTimeout(()=> location.href = 'index.html', 350);
+  }, 250);
+}
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{ if(['F11','F12'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('dragstart', e=>e.preventDefault());
+</script>
+</body>
+</html>
+
