@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعليم الساعة — المقدمة</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{font-family:'Comic Sans MS','Segoe UI',Tahoma,sans-serif;min-height:100vh;overflow:hidden;
+ background:linear-gradient(180deg,#f3f9ff 0%,#dbeafe 45%,#bfdbfe 100%);
+ display:flex;flex-direction:column;position:relative}
+/* اللوجو أعلى اليمين */
+.logo{position:absolute;top:16px;right:18px;width:110px;height:110px;object-fit:contain;
+ filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
+.logo-fb{position:absolute;top:16px;right:18px;width:110px;height:110px;border-radius:22px;
+ background:#fff;display:none;align-items:center;justify-content:center;font-size:58px;
+ box-shadow:0 4px 10px rgba(0,0,0,.15)}
+/* المنتصف */
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+.emoji{font-size:70px;animation:swing 3s ease-in-out infinite;transform-origin:top center}
+@keyframes swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.title{font-size:58px;font-weight:bold;color:#2b5fc7;margin-top:8px;
+ text-shadow:0 4px 0 #fff,0 8px 18px rgba(43,95,199,.28)}
+.subtitle{font-size:24px;color:#e53935;margin-top:6px;font-weight:bold}
+.author{font-size:30px;color:#475569;margin-top:10px;letter-spacing:1px}
+.author b{color:#e53935}
+/* زر أبدأ */
+.start-btn{margin-top:50px;background:none;border:none;cursor:pointer;transition:transform .2s}
+.start-btn:hover{transform:scale(1.07)}
+.start-btn:active{transform:scale(.97)}
+.start-btn img{width:120px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.22))}
+.start-fb{display:none;font-size:34px;font-weight:bold;color:#fff;
+ background:linear-gradient(#4caf50,#388e3c);padding:18px 70px;border-radius:60px;
+ box-shadow:0 8px 0 #2e7d32,0 12px 20px rgba(0,0,0,.2)}
+.start-btn.noimg .start-fb{display:block}
+</style>
+</head>
+<body>
+
+<img class="logo" src="images/logo.png" alt="اللوجو"
+     onerror="this.style.display='none';document.getElementById('logoFb').style.display='flex'">
+<div id="logoFb" class="logo-fb">⏰</div>
+
+<div class="center">
+  <div class="emoji">⏰</div>
+  <div class="title">تعليم الساعة</div>
+  <div class="subtitle">أنشطة تعليمية وتدريبات تفاعلية</div>
+  <div class="author">إعداد: <b>مصطفى يوسف</b></div>
+
+  <button class="start-btn" onclick="startApp()">
+    <img src="images/start.png" alt="أبدأ"
+         onerror="this.closest('button').classList.add('noimg'); this.remove()">
+    <span class="start-fb">▶ أبدأ</span>
+  </button>
+</div>
+
+<script>
+function startApp(){
+  const el = document.documentElement;
+  const req = el.requestFullscreen ? el.requestFullscreen().catch(()=>{}) : Promise.resolve();
+  req.finally(()=> location.href = 'hub.html');
+}
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{ if(['F11','F12'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('dragstart', e=>e.preventDefault());
+</script>
+</body>
+</html>
+
