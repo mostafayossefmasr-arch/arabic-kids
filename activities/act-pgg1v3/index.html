@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>لعبة السمكة</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #073b5c;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        #game {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            cursor: none;
+            touch-action: none;
+        }
+
+        .hud {
+            position: fixed;
+            z-index: 2;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 18px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: rgba(0, 30, 50, .78);
+            white-space: nowrap;
+            font-size: clamp(14px, 2.5vw, 19px);
+            pointer-events: none;
+        }
+
+        .message {
+            position: fixed;
+            z-index: 3;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 15, 35, .58);
+            text-align: center;
+        }
+
+        .message.visible {
+            display: flex;
+        }
+
+        .box {
+            max-width: 90vw;
+            padding: 24px;
+            border: 2px solid rgba(255, 255, 255, .7);
+            border-radius: 18px;
+            background: rgba(0, 38, 65, .96);
+        }
+
+        .box h1 {
+            margin: 0 0 12px;
+            font-size: clamp(28px, 7vw, 48px);
+        }
+
+        .box p {
+            margin: 0 0 20px;
+            font-size: clamp(17px, 4vw, 24px);
+        }
+
+        button {
+            padding: 12px 22px;
+            border: 0;
+            border-radius: 9px;
+            background: #ffd166;
+            color: #17324d;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+        <span>المستوى: <span id="level">1</span></span>
+        <span>السمكات: <span id="count">0</span> / <span id="target">50</span></span>
+    </div>
+
+    <div id="message" class="message">
+        <div class="box">
+            <h1 id="messageTitle"></h1>
+            <p id="messageText"></p>
+            <button id="messageButton"></button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        const levelDisplay = document.getElementById("level");
+        const countDisplay = document.getElementById("count");
+        const targetDisplay = document.getElementById("target");
+        const message = document.getElementById("message");
+        const messageTitle = document.getElementById("messageTitle");
+        const messageText = document.getElementById("messageText");
+        const messageButton = document.getElementById("messageButton");
+
+        let W = innerWidth;
+        let H = innerHeight;
+        let level = 1;
+        let eaten = 0;
+        let target = 50;
+        let state = "playing";
+        let player;
+        let playerImage = null;
+        let backgroundImage = null;
+        let snacks = [];
+        let enemies = [];
+        let bubbles = [];
+        let stars = [];
+        let facing = 1;
+
+        const colors = ["#ff595e", "#ffca3a", "#8ac926", "#c77dff", "#4cc9f0"];
+
+        const sounds = {
+            eat: new Audio("sound/eat.mp3"),
+            wrong: new Audio("sound/wrong.mp3"),
+            applause: new Audio("sound/app.mp3")
+        };
+
+        Object.values(sounds).forEach(sound => sound.preload = "auto");
+
+        function playSound(name) {
+            const sound = sounds[name];
+            if (!sound) return;
+
+            try {
+                sound.pause();
+                sound.currentTime = 0;
+                const promise = sound.play();
+                if (promise) promise.catch(() => { });
+            } catch (error) { }
+        }
+
+        function random(min, max) {
+            return min + Math.random() * (max - min);
+        }
+
+        function randomImage(prefix, max) {
+            const number = Math.floor(Math.random() * max) + 1;
+            const image = new Image();
+            image.src = "image/" + prefix + number + ".png";
+            return image;
+        }
+
+        function resizeCanvas() {
+            W = innerWidth;
+            H = innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+
+            if (player) {
+                player.x = Math.min(player.x, W - player.radius);
+                player.y = Math.min(player.y, H - player.radius);
+            }
+        }
+
+        addEventListener("resize", resizeCanvas);
+
+        function makeSnack() {
+            const radius = random(8, 16);
+            return {
+                x: random(radius, W - radius),
+                y: random(55, H - radius),
+                radius,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                direction: Math.random() < 0.5 ? -1 : 1,
+                speed: random(0.5, 1.3)
+            };
+        }
+
+        function makeEnemies(number) {
+            const list = [];
+            const centerX = W / 2;
+            const centerY = H / 2;
+            const spread = Math.min(W, H) * 0.38;
+
+            for (let i = 0; i < number; i++) {
+                const angle = (Math.PI * 2 * i / number) + random(-0.3, 0.3);
+                const distance = spread * random(0.85, 1.15);
+                const radius = random(32, 42);
+
+                list.push({
+                    x: Math.max(radius, Math.min(W - radius,
+                        centerX + Math.cos(angle) * distance)),
+                    y: Math.max(radius, Math.min(H - radius,
+                        centerY + Math.sin(angle) * distance)),
+                    radius,
+                    speed: random(0.8, 1.2) + Math.min(level * 0.06, 0.5),
+                    facing: Math.random() < 0.5 ? -1 : 1,
+                    image: randomImage("enemy", 29)
+                });
+            }
+
+            return list;
+        }
+
+        function startLevel(nextLevel) {
+            level = nextLevel;
+            eaten = 0;
+            target = level <= 5 ? 50 : 70;
+            state = "playing";
+            facing = 1;
+            stars = [];
+
+            player = { x: W / 2, y: H / 2, radius: 24 };
+
+            // اختيار عشوائي جديد لصورة اللاعب والخلفية عند كل مستوى.
+            playerImage = randomImage("player", 25);
+            backgroundImage = randomImage("bgground", 23);
+
+            // مستوى 1 فيه عدو، مستوى 2 فيه عدوان، ومن المستوى 3 ثلاثة أعداء.
+            enemies = makeEnemies(Math.min(level, 3));
+            snacks = Array.from({ length: 9 }, makeSnack);
+
+            levelDisplay.textContent = level;
+            countDisplay.textContent = eaten;
+            targetDisplay.textContent = target;
+            message.classList.remove("visible");
+        }
+
+        function showMessage(title, text, buttonLabel, action) {
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+            messageButton.textContent = buttonLabel;
+            messageButton.onclick = action;
+            message.classList.add("visible");
+        }
+
+        function drawBackground() {
+            if (backgroundImage && backgroundImage.complete &&
+                backgroundImage.naturalWidth > 0) {
+                ctx.drawImage(backgroundImage, 0, 0, W, H);
+            } else {
+                const gradient = ctx.createLinearGradient(0, 0, 0, H);
+                gradient.addColorStop(0, "#21b6d7");
+                gradient.addColorStop(1, "#087ca7");
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            for (const bubble of bubbles) {
+                ctx.beginPath();
+                ctx.arc(bubble.x, bubble.y, bubble.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = "rgba(255,255,255,.35)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                bubble.y -= bubble.speed;
+                if (bubble.y < -bubble.radius) {
+                    bubble.y = H + bubble.radius;
+                    bubble.x = random(0, W);
+                }
+            }
+        }
+
+        function drawFallbackFish(x, y, radius, color, direction) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(direction, 1);
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(-radius * 0.55, 0);
+            ctx.lineTo(-radius * 1.35, -radius * 0.65);
+            ctx.lineTo(-radius * 1.35, radius * 0.65);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(0, 0, radius, radius * 0.7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "white";
+            ctx.beginPath();
+            ctx.arc(radius * 0.5, -radius * 0.15, radius * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#111";
+            ctx.beginPath();
+            ctx.arc(radius * 0.53, -radius * 0.15, radius * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawImageFish(image, x, y, radius, direction, fallbackColor) {
+            if (image && image.complete && image.naturalWidth > 0) {
+                const width = radius * 3.1;
+                const height = radius * 2.2;
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(direction, 1);
+                ctx.drawImage(image, -width / 2, -height / 2, width, height);
+                ctx.restore();
+            } else {
+                drawFallbackFish(x, y, radius, fallbackColor, direction);
+            }
+        }
+
+        function movePlayer(event) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) * W / rect.width;
+            const y = (event.clientY - rect.top) * H / rect.height;
+
+            if (x < player.x) facing = -1;
+            if (x > player.x) facing = 1;
+
+            player.x = Math.max(player.radius, Math.min(W - player.radius, x));
+            player.y = Math.max(player.radius, Math.min(H - player.radius, y));
+        }
+
+        function createStars() {
+            stars = Array.from({ length: 100 }, () => ({
+                x: random(0, W),
+                y: random(-H, H),
+                size: random(5, 12),
+                dx: random(-1.5, 1.5),
+                dy: random(1.5, 4.5),
+                angle: random(0, Math.PI * 2),
+                spin: random(-0.08, 0.08),
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+        }
+
+        function drawStars() {
+            for (const star of stars) {
+                star.x += star.dx;
+                star.y += star.dy;
+                star.angle += star.spin;
+
+                if (star.y > H + 15) {
+                    star.y = random(-100, -10);
+                    star.x = random(0, W);
+                }
+
+                ctx.save();
+                ctx.translate(star.x, star.y);
+                ctx.rotate(star.angle);
+                ctx.fillStyle = star.color;
+                ctx.beginPath();
+
+                for (let i = 0; i < 10; i++) {
+                    const radius = i % 2 === 0 ? star.size : star.size * 0.45;
+                    const angle = Math.PI * i / 5 - Math.PI / 2;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function finishLevel() {
+            if (state !== "playing") return;
+
+            state = "won";
+            createStars();
+            playSound("applause");
+
+            showMessage(
+                "أحسنت! ",
+                "وصلت إلى " + target + " سمكة وأنهيت المستوى " + level + "!",
+                "المستوى التالي",
+                () => startLevel(level + 1)
+            );
+        }
+
+        function updateSnacks() {
+            for (let i = snacks.length - 1; i >= 0; i--) {
+                const snack = snacks[i];
+                snack.x += snack.speed * snack.direction;
+
+                if (snack.x < snack.radius || snack.x > W - snack.radius) {
+                    snack.direction *= -1;
+                }
+
+                if (Math.hypot(player.x - snack.x, player.y - snack.y) <
+                    player.radius + snack.radius * 0.7) {
+                    eaten++;
+                    player.radius = Math.min(player.radius + 0.2, 40);
+                    countDisplay.textContent = eaten;
+                    playSound("eat");
+
+                    snacks.splice(i, 1);
+                    snacks.push(makeSnack());
+
+                    if (eaten >= target) {
+                        finishLevel();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function updateEnemies() {
+            for (const enemy of enemies) {
+                let dx = player.x - enemy.x;
+                let dy = player.y - enemy.y;
+
+                // تنافر بين الأعداء لإبقائهم متباعدين أثناء المطاردة.
+                for (const other of enemies) {
+                    if (other === enemy) continue;
+
+                    const sx = enemy.x - other.x;
+                    const sy = enemy.y - other.y;
+                    const separation = Math.hypot(sx, sy);
+
+                    if (separation > 0 && separation < 125) {
+                        dx += (sx / separation) * 90;
+                        dy += (sy / separation) * 90;
+                    }
+                }
+
+                const distance = Math.hypot(dx, dy);
+
+                if (dx < -0.5) enemy.facing = -1;
+                if (dx > 0.5) enemy.facing = 1;
+
+                if (distance > 0) {
+                    enemy.x += (dx / distance) * enemy.speed;
+                    enemy.y += (dy / distance) * enemy.speed;
+                }
+
+                // السمكة العدو تأكل السمكات الصغيرة التي تقترب منها.
+                for (let i = snacks.length - 1; i >= 0; i--) {
+                    const snack = snacks[i];
+                    const snackDistance = Math.hypot(enemy.x - snack.x, enemy.y - snack.y);
+
+                    if (snackDistance < enemy.radius * 0.7 + snack.radius) {
+                        snacks.splice(i, 1);
+                        snacks.push(makeSnack());
+                    }
+                }
+
+                // اصطدام العدو باللاعب ينهي اللعبة.
+                const playerDistance = Math.hypot(
+                    player.x - enemy.x,
+                    player.y - enemy.y
+                );
+
+                if (playerDistance < player.radius + enemy.radius * 0.65) {
+                    if (state === "playing") {
+                        state = "lost";
+                        playSound("wrong");
+
+                        showMessage(
+                            "انتهت اللعبة!",
+                            "حاول مرة أخرى في المستوى " + level,
+                            "إعادة المحاولة",
+                            () => startLevel(level)
+                        );
+                    }
+                    return;
+                }
+            }
+        }
+
+        function draw() {
+            drawBackground();
+
+            if (state === "playing") {
+                updateSnacks();
+                if (state === "playing") updateEnemies();
+            }
+
+            for (const snack of snacks) {
+                drawFallbackFish(
+                    snack.x,
+                    snack.y,
+                    snack.radius,
+                    snack.color,
+                    snack.direction
+                );
+            }
+
+            for (const enemy of enemies) {
+                drawImageFish(
+                    enemy.image,
+                    enemy.x,
+                    enemy.y,
+                    enemy.radius,
+                    enemy.facing,
+                    "#d62828"
+                );
+            }
+
+            drawImageFish(
+                playerImage,
+                player.x,
+                player.y,
+                player.radius,
+                facing,
+                "#ff9f1c"
+            );
+
+            if (state === "won") drawStars();
+
+            requestAnimationFrame(draw);
+        }
+
+        canvas.addEventListener("pointermove", movePlayer);
+        canvas.addEventListener("pointerdown", movePlayer);
+
+        bubbles = Array.from({ length: 20 }, () => ({
+            x: random(0, W),
+            y: random(0, H),
+            radius: random(2, 5),
+            speed: random(0.3, 1)
+        }));
+
+        resizeCanvas();
+        startLevel(1);
+        draw();
+    </script>
+</body>
+
+</html>
