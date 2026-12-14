@@ -839,5 +839,16 @@
         "answer": 1
       }
     ]
+  },
+  {
+    "id": "act-6v0ex60mxmrhmsg",
+    "cat": "concepts",
+    "icon": "🎮",
+    "title": "لعبة السمكة",
+    "age": "٥–٩ سنوات",
+    "desc": "لعبة اصطاد السمك للتحرك بالماوس فى اتجاهات مختلفة",
+    "instruction": "احذر السمك الكبير",
+    "type": "custom",
+    "path": "activities/act-pgg1v3/index.html"
   }
 ]
