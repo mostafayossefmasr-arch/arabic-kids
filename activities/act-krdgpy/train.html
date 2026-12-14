@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>تدريبات الساعة</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #fff, #eaf4ff);
+            color: #333;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center
+        }
+
+        .topbar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            gap: 10px
+        }
+
+        .home-btn {
+            font-size: 24px;
+            background: #fff;
+            border: 3px solid #2b5fc7;
+            border-radius: 14px;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .12);
+            transition: transform .15s;
+            flex: none
+        }
+
+        .home-btn:hover {
+            background: #e8f1ff;
+            transform: scale(1.08)
+        }
+
+        .hud {
+            background: #fff;
+            border: 2px solid #dbe7f7;
+            border-radius: 30px;
+            padding: 8px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2b5fc7;
+            white-space: nowrap
+        }
+
+        .prompt {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2b5fc7;
+            margin: 0 0 8px;
+            text-align: center;
+            padding: 0 10px
+        }
+
+        .stage {
+            flex: 1;
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 0 10px 12px
+        }
+
+        .clockbox {
+            width: min(52vh, 420px)
+        }
+
+        .clockbox.small {
+            width: min(34vh, 260px)
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            touch-action: none
+        }
+
+        .on #minHand,
+        .on #hourHand {
+            cursor: grab
+        }
+
+        .grabbing {
+            cursor: grabbing !important
+        }
+
+        /* خيارات الاختيار */
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(150px, 230px));
+            gap: 16px;
+            justify-content: center
+        }
+
+        .choice {
+            background: #fff;
+            border: 4px solid #bcd4f5;
+            border-radius: 18px;
+            padding: 12px 10px;
+            font-family: inherit;
+            font-size: 34px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            transition: transform .12s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .08)
+        }
+
+        .choice:hover {
+            transform: scale(1.05);
+            border-color: #2b5fc7
+        }
+
+        .choice:disabled {
+            cursor: default
+        }
+
+        .choice.correct {
+            background: #c8f7c5;
+            border-color: #2e7d32;
+            color: #1b5e20;
+            animation: pop .4s
+        }
+
+        .choice.wrong {
+            background: #ffcdd2;
+            border-color: #c62828;
+            color: #b71c1c;
+            animation: shake .4s
+        }
+
+        .choice.pic {
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .choice.pic svg {
+            width: 120px;
+            height: 120px
+        }
+
+        @keyframes pop {
+            50% {
+                transform: scale(1.12)
+            }
+        }
+
+        @keyframes shake {
+            20% {
+                transform: translateX(-8px)
+            }
+
+            40% {
+                transform: translateX(8px)
+            }
+
+            60% {
+                transform: translateX(-6px)
+            }
+
+            80% {
+                transform: translateX(6px)
+            }
+        }
+
+        .shake {
+            animation: shake .45s
+        }
+
+        /* الشاشة الرقمية */
+        .tablet {
+            background: linear-gradient(#4a4a4a, #333);
+            border-radius: 16px;
+            padding: 12px 14px 8px;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, .35);
+            position: relative;
+            min-width: 220px
+        }
+
+        .tablet .dot {
+            position: absolute;
+            right: 7px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 7px;
+            height: 7px;
+            background: #151515;
+            border-radius: 50%
+        }
+
+        .screen {
+            background: #0c0c0c;
+            border-radius: 8px;
+            padding: 10px 10px 8px;
+            text-align: center;
+            border: 1px solid #000
+        }
+
+        .digits {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 46px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            line-height: 1
+        }
+
+        .digits .h {
+            color: #ff5a5a
+        }
+
+        .digits .m {
+            color: #5ec8ff
+        }
+
+        .digits .colon {
+            color: #eee
+        }
+
+        .dlabels {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 7px
+        }
+
+        .dlabels span {
+            flex: 1;
+            background: #8d8d8d;
+            color: #fff;
+            padding: 3px 0;
+            border-radius: 4px;
+            font-size: 13px;
+            text-align: center
+        }
+
+        /* وضع الضبط (العقارب والرقمية) */
+        .setrow {
+            display: flex;
+            justify-content: center
+        }
+
+        .setwrap {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .setwrap .clockbox {
+            width: min(42vh, 320px)
+        }
+
+        .setdcol {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px
+        }
+
+        .setdrow {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        .setdrow .digits {
+            font-size: 52px
+        }
+
+        .side-arrows {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center
+        }
+
+        .arlbl {
+            color: #64748b;
+            font-size: 15px;
+            font-weight: bold
+        }
+
+        .updown {
+            width: 56px;
+            height: 56px;
+            border: none;
+            border-radius: 14px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, .25);
+            transition: transform .08s
+        }
+
+        .updown:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, .25)
+        }
+
+        .updown.h {
+            background: linear-gradient(#ff7043, #e53935)
+        }
+
+        .updown.m {
+            background: linear-gradient(#42a5f5, #1e88e5)
+        }
+
+        .check-btn {
+            font-family: inherit;
+            font-size: 25px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(#66bb6a, #2e7d32);
+            border: none;
+            border-radius: 40px;
+            padding: 12px 60px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1b5e20;
+            transition: transform .1s
+        }
+
+        .check-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1b5e20
+        }
+
+        .check-btn:disabled {
+            filter: grayscale(.4);
+            opacity: .7;
+            cursor: default
+        }
+
+        /* التوست */
+        #toast {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%) translateY(130px);
+            color: #fff;
+            font-size: 23px;
+            font-weight: bold;
+            padding: 13px 38px;
+            border-radius: 40px;
+            transition: transform .25s;
+            z-index: 500;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+            white-space: nowrap
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0)
+        }
+
+        #toast.ok {
+            background: linear-gradient(#66bb6a, #2e7d32)
+        }
+
+        #toast.no {
+            background: linear-gradient(#ef5350, #c62828)
+        }
+
+        /* شاشة النهاية */
+        #endScreen {
+            position: fixed;
+            inset: 0;
+            background: rgba(37, 74, 150, .96);
+            z-index: 800;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            color: #fff;
+            text-align: center;
+            padding: 20px
+        }
+
+        #endScreen .big {
+            font-size: 92px
+        }
+
+        #endScreen .t1 {
+            font-size: 40px;
+            font-weight: bold
+        }
+
+        #endScreen .t2 {
+            font-size: 26px
+        }
+
+        .end-btns {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        .end-btn {
+            font-family: inherit;
+            font-size: 22px;
+            font-weight: bold;
+            border: none;
+            border-radius: 40px;
+            padding: 14px 36px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, .3);
+            transition: transform .12s
+        }
+
+        .end-btn:hover {
+            transform: scale(1.06)
+        }
+
+        .end-btn.green {
+            background: linear-gradient(#66bb6a, #2e7d32);
+            color: #fff
+        }
+
+        .end-btn.blue {
+            background: linear-gradient(#5c9bff, #2b5fc7);
+            color: #fff
+        }
+
+        .confetti {
+            position: fixed;
+            top: -20px;
+            z-index: 850;
+            pointer-events: none;
+            animation: fall linear forwards;
+            border-radius: 2px
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(720deg)
+            }
+        }
+
+        /* عناصر SVG */
+        .num {
+            font: 40px 'Comic Sans MS', cursive;
+            fill: #1a1a1a;
+            text-anchor: middle;
+            dominant-baseline: central
+        }
+
+        .mc {
+            font: 11px 'Comic Sans MS', cursive;
+            fill: #222;
+            text-anchor: middle;
+            dominant-baseline: central
+        }
+
+        /* شاشة الشاشة الكاملة */
+        #fsOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 32, 68, .95);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            color: #fff;
+            cursor: pointer;
+            text-align: center
+        }
+
+        #fsOverlay .big {
+            font-size: 70px
+        }
+
+        #fsOverlay .txt {
+            font-size: 30px;
+            font-weight: bold
+        }
+
+        #fsOverlay .sm {
+            font-size: 16px;
+            opacity: .75
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="fsOverlay">
+        <div class="big">🔒</div>
+        <div class="txt">اضغط في أي مكان للمتابعة</div>
+        <div class="sm">يحتاج التدريب لوضع الشاشة الكاملة</div>
+    </div>
+
+    <div class="topbar">
+        <button class="home-btn" onclick="location.href='menu2.html'" title="الرئيسية">🏠</button>
+        <div class="hud" id="progress">السؤال 1 من 10</div>
+        <div class="hud" id="score">⭐ 0</div>
+    </div>
+
+    <div class="prompt" id="prompt"></div>
+    <div class="stage" id="stage"></div>
+    <div id="toast"></div>
+
+    <div id="endScreen">
+        <div class="big" id="endBig">🏆</div>
+        <div class="t1" id="endT1"></div>
+        <div class="t2" id="endT2"></div>
+        <div class="end-btns">
+            <button class="end-btn green" id="retryBtn">🔁 إعادة التدريب</button>
+            <button class="end-btn blue" id="menuBtn">📋 اختيار تدريب آخر</button>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const qp = new URLSearchParams(location.search);
+        let type = qp.get('type') || 'read';
+        let level = parseInt(qp.get('level')) || 1;
+        let count = parseInt(qp.get('count')) || 10;
+        if (!['read', 'set', 'setd', 'digital'].includes(type)) type = 'read';
+        level = Math.min(4, Math.max(1, level));
+        count = Math.min(15, Math.max(3, count));
+
+        const pad = n => String(n).padStart(2, '0');
+        const norm = h => ((h - 1 + 12) % 12) + 1;
+        const mStep = level === 1 ? 60 : (level === 4 ? 1 : 5);
+
+        $('prompt').textContent = {
+            read: '👀 انظر إلى الساعة… كم الوقت؟',
+            set: '🎯 اضبط العقارب لتشير إلى الوقت المطلوب',
+            setd: '🔢 اضبط الساعة الرقمية على وقت الساعة العقارب',
+            digital: '🔢 أي ساعة عقارب تطابق الوقت الرقمي؟'
+        }[type];
+
+        /* ===== الأصوات ===== */
+        const SFX = {};
+        ['click', 'right', 'wrong', 'app'].forEach(n => {
+            SFX[n] = new Audio('sounds/' + n + '.mp3');
+            SFX[n].preload = 'auto';
+        });
+        function play(n) {
+            try {
+                const a = SFX[n];
+                a.currentTime = 0;
+                const p = a.play();
+                if (p && p.catch) p.catch(() => { });
+            } catch (e) { }
+        }
+
+        function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+        /* ===== توليد الأسئلة حسب المستوى ===== */
+        const used = new Set(), questions = [];
+        for (let i = 0; i < count; i++) {
+            let h, m, g = 0;
+            do {
+                h = 1 + Math.floor(Math.random() * 12);
+                if (level === 1) m = 0;
+                else if (level === 2) m = [0, 15, 30, 45][Math.floor(Math.random() * 4)];
+                else if (level === 3) m = 5 * Math.floor(Math.random() * 12);
+                else m = Math.floor(Math.random() * 60);
+            } while (used.has(h + ':' + m) && ++g < 300);
+            used.add(h + ':' + m);
+            questions.push({ h, m });
+        }
+
+        /* توليد 4 اختيارات (الصحيح + 3 مشتتات منطقية) */
+        function makeChoices(t) {
+            const list = [{ h: t.h, m: t.m }], keys = new Set([t.h + ':' + t.m]);
+            const validM = mm => level === 2 ? [0, 15, 30, 45].includes(mm) : (level === 3 ? mm % 5 === 0 : true);
+            const pool = [];
+            (level === 1 ? [1, -1, 2, -2, 3, -3] : [1, -1]).forEach(dh => pool.push({ h: norm(t.h + dh), m: t.m }));
+            if (level !== 1) {
+                [30, -30, 15, -15, 5, -5, 10, -10].forEach(dm => {
+                    const nm = (t.m + dm + 60) % 60; if (validM(nm)) pool.push({ h: t.h, m: nm });
+                });
+                [[1, 30], [-1, 30], [1, 15], [-1, 15]].forEach(([dh, dm]) => {
+                    const nm = (t.m + dm + 60) % 60; if (validM(nm)) pool.push({ h: norm(t.h + dh), m: nm });
+                });
+            }
+            shuffle(pool);
+            for (const c of pool) {
+                if (list.length >= 4) break;
+                const k = c.h + ':' + c.m;
+                if (!keys.has(k)) { keys.add(k); list.push(c); }
+            }
+            return shuffle(list);
+        }
+
+        /* ===== بناء الساعات ===== */
+        function bigClock(h, m, on) {
+            let nums = '';
+            for (let i = 1; i <= 12; i++) {
+                const a = i * 30 * Math.PI / 180;
+                nums += `<text class="num" x="${(200 + 128 * Math.sin(a)).toFixed(1)}" y="${(200 - 128 * Math.cos(a)).toFixed(1)}">${i}</text>`;
+            }
+            return `<svg id="clock" viewBox="0 0 400 400"${on ? ' class="on"' : ''}>
+   <circle cx="200" cy="200" r="192" fill="#3e6ed5"/>
+   <circle cx="200" cy="200" r="168" fill="#fff"/>
+   ${nums}
+   <g id="minHand">
+     <polygon points="200,58 219,94 207,94 207,215 193,215 193,94 181,94" fill="#3e6ed5" stroke="#274a9e" stroke-width="2.5" stroke-linejoin="round"/>
+     <line x1="200" y1="215" x2="200" y2="70" stroke="rgba(0,0,0,0)" stroke-width="36"/>
+   </g>
+   <g id="hourHand">
+     <line x1="200" y1="218" x2="200" y2="110" stroke="#e53935" stroke-width="19" stroke-linecap="round"/>
+     <line x1="200" y1="218" x2="200" y2="110" stroke="rgba(0,0,0,0)" stroke-width="40"/>
+   </g>
+   <circle cx="200" cy="200" r="10" fill="#8b1a1a" stroke="#5c0f0f" stroke-width="3"/>
+  </svg>`;
+        }
+        function miniClock(h, m) {
+            let s = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#3e6ed5"/><circle cx="50" cy="50" r="40" fill="#fff"/>`;
+            for (let i = 1; i <= 12; i++) {
+                const a = i * 30 * Math.PI / 180;
+                s += `<text class="mc" x="${(50 + 31 * Math.sin(a)).toFixed(1)}" y="${(50 - 31 * Math.cos(a)).toFixed(1)}">${i}</text>`;
+            }
+            s += `<line x1="50" y1="53" x2="50" y2="27" stroke="#e53935" stroke-width="5" stroke-linecap="round" transform="rotate(${(h % 12) * 30 + m * 0.5} 50 50)"/>`;
+            s += `<line x1="50" y1="54" x2="50" y2="17" stroke="#3e6ed5" stroke-width="3.5" stroke-linecap="round" transform="rotate(${m * 6} 50 50)"/>`;
+            s += `<circle cx="50" cy="50" r="3.2" fill="#8b1a1a"/></svg>`;
+            return s;
+        }
+        function tabletHTML(h, m) {
+            return `<div class="tablet"><div class="dot"></div><div class="screen">
+   <div class="digits"><span class="h">${h}</span><span class="colon">:</span><span class="m">${pad(m)}</span></div>
+   </div><div class="dlabels"><span>ساعة</span><span>دقيقة</span></div></div>`;
+        }
+        function setHands(h, m) {
+            $('hourHand').setAttribute('transform', `rotate(${(h % 12) * 30 + m * 0.5} 200 200)`);
+            $('minHand').setAttribute('transform', `rotate(${m * 6} 200 200)`);
+        }
+
+        /* ===== حالة اللعبة ===== */
+        let qi = 0, score = 0, firstTry = true, answered = false;
+        let sdH = 1, sdM = 0;   /* وقت الساعة الرقمية في وضع setd */
+
+        function updateHUD() {
+            $('progress').textContent = `السؤال ${Math.min(qi + 1, count)} من ${count}`;
+            $('score').textContent = `⭐ ${score}`;
+        }
+
+        function showQuestion() {
+            if (qi >= count) { endGame(); return; }
+            firstTry = true; answered = false;
+            updateHUD();
+            const t = questions[qi], stage = $('stage');
+
+            if (type === 'read') {
+                stage.innerHTML = `<div class="clockbox">${bigClock(t.h, t.m, false)}</div><div class="choices" id="choices"></div>`;
+                setHands(t.h, t.m);
+                renderChoices(makeChoices(t).map(c => ({ label: `${c.h}:${pad(c.m)}`, correct: c.h === t.h && c.m === t.m })));
+
+            } else if (type === 'digital') {
+                stage.innerHTML = `${tabletHTML(t.h, t.m)}<div class="choices" id="choices"></div>`;
+                renderChoices(makeChoices(t).map(c => ({ html: miniClock(c.h, c.m), correct: c.h === t.h && c.m === t.m })));
+
+            } else if (type === 'setd') {
+                /* ===== ضبط الساعة الرقمية: الهدف عقارب والطفل يظبط الأرقام ===== */
+                stage.innerHTML = `
+      <div class="setdcol">
+        <div class="clockbox small">${bigClock(t.h, t.m, false)}</div>
+        <div class="setdrow">
+          <div class="side-arrows">
+            <button class="updown h" id="hUp">▲</button><button class="updown h" id="hDn">▼</button>
+            <div class="arlbl">الساعة</div>
+          </div>
+          <div class="tablet" id="sdTablet">
+            <div class="dot"></div>
+            <div class="screen">
+              <div class="digits"><span class="h" id="sh">1</span><span class="colon">:</span><span class="m" id="sm">00</span></div>
+            </div>
+            <div class="dlabels"><span>ساعة</span><span>دقيقة</span></div>
+          </div>
+          <div class="side-arrows">
+            <button class="updown m" id="mUp">▲</button><button class="updown m" id="mDn">▼</button>
+            <div class="arlbl">الدقيقة</div>
+          </div>
+        </div>
+        <button class="check-btn" id="checkBtn">تحقق ✓</button>
+      </div>`;
+                if (level === 1) { $('mUp').style.display = 'none'; $('mDn').style.display = 'none'; }
+                let s; do {
+                    s = {
+                        h: 1 + Math.floor(Math.random() * 12),
+                        m: level === 1 ? 0 : (level === 4 ? Math.floor(Math.random() * 60) : 5 * Math.floor(Math.random() * 12))
+                    };
+                } while (s.h === t.h && s.m === t.m);
+                sdH = s.h; sdM = s.m;
+                setHands(t.h, t.m);
+                updSD();
+                $('hUp').onclick = () => { play('click'); sdH = sdH % 12 + 1; updSD(); };
+                $('hDn').onclick = () => { play('click'); sdH = (sdH + 10) % 12 + 1; updSD(); };
+                $('mUp').onclick = () => { play('click'); sdM = (sdM + mStep) % 60; updSD(); };
+                $('mDn').onclick = () => { play('click'); sdM = (sdM + 60 - mStep) % 60; updSD(); };
+                $('checkBtn').onclick = checkSetD;
+
+            } else { /* set — ضبط العقارب */
+                stage.innerHTML = `
+      <div class="setrow">${tabletHTML(t.h, t.m)}</div>
+      <div class="setwrap">
+        <div class="side-arrows">
+          <button class="updown h" id="hUp">▲</button><button class="updown h" id="hDn">▼</button>
+          <div class="arlbl">الساعة</div>
+        </div>
+        <div class="clockbox" id="clockbox">${bigClock(t.h, t.m, true)}</div>
+        <div class="side-arrows">
+          <button class="updown m" id="mUp">▲</button><button class="updown m" id="mDn">▼</button>
+          <div class="arlbl">الدقيقة</div>
+        </div>
+      </div>
+      <button class="check-btn" id="checkBtn">تحقق ✓</button>`;
+                if (level === 1) { $('mUp').style.display = 'none'; $('mDn').style.display = 'none'; }
+                let s; do {
+                    s = {
+                        h: 1 + Math.floor(Math.random() * 12),
+                        m: level === 1 ? 0 : (level === 4 ? Math.floor(Math.random() * 60) : 5 * Math.floor(Math.random() * 12))
+                    };
+                } while (s.h === t.h && s.m === t.m);
+                state.total = s.h * 60 + s.m;
+                attachDrag();
+                $('hUp').onclick = () => { play('click'); state.total = (state.total + 60) % 1440; snap(); renderHands(); };
+                $('hDn').onclick = () => { play('click'); state.total = (state.total + 1380) % 1440; snap(); renderHands(); };
+                $('mUp').onclick = () => { play('click'); state.total = (state.total + mStep) % 1440; snap(); renderHands(); };
+                $('mDn').onclick = () => { play('click'); state.total = (state.total + 1440 - mStep) % 1440; snap(); renderHands(); };
+                $('checkBtn').onclick = checkSet;
+                snap(); renderHands();
+            }
+        }
+
+        function renderChoices(items) {
+            const box = $('choices');
+            items.forEach(it => {
+                const b = document.createElement('button');
+                b.className = 'choice' + (it.html ? ' pic' : '');
+                if (it.html) b.innerHTML = it.html; else b.textContent = it.label;
+                b.onclick = () => {
+                    if (answered) return;
+                    if (it.correct) {
+                        answered = true;
+                        b.classList.add('correct');
+                        document.querySelectorAll('.choice').forEach(x => x.disabled = true);
+                        play('right');
+                        if (firstTry) score++;
+                        $('score').textContent = `⭐ ${score}`;
+                        toast('أحسنت! إجابة صحيحة 🎉', 'ok');
+                        setTimeout(() => { qi++; showQuestion(); }, 1100);
+                    } else {
+                        firstTry = false;
+                        b.classList.add('wrong'); b.disabled = true;
+                        play('wrong');
+                        toast('حاول مرة أخرى 💪', 'no');
+                    }
+                };
+                box.appendChild(b);
+            });
+        }
+
+        /* ===== وضع ضبط العقارب ===== */
+        const state = { total: 0 };
+        function snap() {
+            if (level === 1) { state.total = (Math.round(state.total / 60) * 60 + 1440) % 1440; }
+            else {
+                const h = Math.floor(state.total / 60), m = state.total % 60;
+                state.total = (h * 60 + Math.round(m / mStep) * mStep + 1440) % 1440;
+            }
+        }
+        function renderHands() {
+            const h = Math.floor(state.total / 60) % 12, m = state.total % 60;
+            setHands(h, m);
+        }
+        function checkSet() {
+            if (answered) return;
+            const t = questions[qi];
+            const h = Math.floor(state.total / 60) % 12, m = state.total % 60;
+            if (h === (t.h % 12) && m === t.m) {
+                answered = true;
+                play('right');
+                if (firstTry) score++;
+                $('score').textContent = `⭐ ${score}`;
+                $('checkBtn').disabled = true;
+                toast('أحسنت! ظبطتها صح 🎉', 'ok');
+                setTimeout(() => { qi++; showQuestion(); }, 1100);
+            } else {
+                firstTry = false;
+                play('wrong');
+                toast('لسه مش مظبوطة… حاول تاني 💪', 'no');
+                $('clockbox').classList.add('shake');
+                setTimeout(() => $('clockbox').classList.remove('shake'), 480);
+            }
+        }
+        function attachDrag() {
+            const svg = $('clock');
+            function ang(e) {
+                const r = svg.getBoundingClientRect();
+                const x = (e.clientX - r.left) * 400 / r.width, y = (e.clientY - r.top) * 400 / r.height;
+                return (Math.atan2(x - 200, -(y - 200)) * 180 / Math.PI + 360) % 360;
+            }
+            function drag(el, isHour) {
+                el.addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    play('click');
+                    el.setPointerCapture(e.pointerId);
+                    el.classList.add('grabbing');
+                    const mv = ev => {
+                        const a = ang(ev);
+                        if (isHour) {
+                            const target = Math.round(a * 2);
+                            let d = target - state.total % 720;
+                            if (d > 360) d -= 720; if (d < -360) d += 720;
+                            state.total = (state.total + d + 1440) % 1440;
+                        } else {
+                            const target = Math.round(a / 6) % 60;
+                            let d = target - state.total % 60;
+                            if (d > 30) d -= 60; if (d < -30) d += 60;
+                            state.total = (state.total + d + 1440) % 1440;
+                        }
+                        snap(); renderHands();
+                    };
+                    const up = () => {
+                        el.classList.remove('grabbing');
+                        el.removeEventListener('pointermove', mv);
+                        el.removeEventListener('pointerup', up);
+                        el.removeEventListener('pointercancel', up);
+                    };
+                    el.addEventListener('pointermove', mv);
+                    el.addEventListener('pointerup', up);
+                    el.addEventListener('pointercancel', up);
+                });
+            }
+            drag($('hourHand'), true);
+            drag($('minHand'), false);
+        }
+
+        /* ===== وضع ضبط الساعة الرقمية ===== */
+        function updSD() {
+            $('sh').textContent = sdH;
+            $('sm').textContent = pad(sdM);
+        }
+        function checkSetD() {
+            if (answered) return;
+            const t = questions[qi];
+            if (sdH === t.h && sdM === t.m) {
+                answered = true;
+                play('right');
+                if (firstTry) score++;
+                $('score').textContent = `⭐ ${score}`;
+                $('checkBtn').disabled = true;
+                toast('أحسنت! ظبطتها صح 🎉', 'ok');
+                setTimeout(() => { qi++; showQuestion(); }, 1100);
+            } else {
+                firstTry = false;
+                play('wrong');
+                toast('لسه مش مظبوطة… حاول تاني 💪', 'no');
+                $('sdTablet').classList.add('shake');
+                setTimeout(() => $('sdTablet').classList.remove('shake'), 480);
+            }
+        }
+
+        /* ===== التوست ===== */
+        let toastTimer;
+        function toast(msg, cls) {
+            const t = $('toast');
+            t.textContent = msg;
+            t.className = 'show ' + cls;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.className = '', 1300);
+        }
+
+        /* ===== شاشة النهاية والاحتفال ===== */
+        function endGame() {
+            $('stage').innerHTML = '';
+            $('prompt').textContent = 'انتهى التدريب!';
+            const ratio = score / count;
+            $('endBig').textContent = ratio >= .9 ? '🏆' : ratio >= .7 ? '🎉' : '💪';
+            $('endT1').textContent = ratio >= .7 ? 'أداء رائع!' : 'محتاج شوية تدريب!';
+            $('endT2').textContent = `حصلت على ${score} من ${count} نجوم ⭐`;
+            $('endScreen').style.display = 'flex';
+            play('app');
+            if (ratio >= .7) confetti();
+        }
+        function confetti() {
+            const colors = ['#e53935', '#ffb300', '#43a047', '#1e88e5', '#8e24aa'];
+            for (let i = 0; i < 80; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.width = (6 + Math.random() * 8) + 'px';
+                c.style.height = (10 + Math.random() * 10) + 'px';
+                c.style.background = colors[i % colors.length];
+                c.style.animationDuration = (2.5 + Math.random() * 2.5) + 's';
+                c.style.animationDelay = (Math.random() * 1.5) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 6000);
+            }
+        }
+        $('retryBtn').onclick = () => location.reload();
+        $('menuBtn').onclick = () => location.href = 'menu.html';
+
+        /* ===== الشاشة الكاملة + الحماية ===== */
+        const fsOverlay = $('fsOverlay');
+        function ensureFS() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen()
+                    .then(() => fsOverlay.style.display = 'none')
+                    .catch(() => fsOverlay.style.display = 'flex');
+            }
+        }
+        fsOverlay.addEventListener('click', ensureFS);
+        document.addEventListener('pointerdown', () => { if (!document.fullscreenElement) ensureFS(); });
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) { fsOverlay.style.display = 'none'; }
+            else { ensureFS(); }
+        });
+        window.addEventListener('load', () => { if (!document.fullscreenElement) fsOverlay.style.display = 'flex'; });
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('dragstart', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            if (['F11', 'F12', 'F5'].includes(e.key)) return e.preventDefault();
+            const k = (e.key || '').toUpperCase();
+            if (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(k)) return e.preventDefault();
+            if (e.ctrlKey && ['U', 'S', 'P', 'R'].includes(k)) return e.preventDefault();
+            if (e.key === 'Escape') { e.preventDefault(); if (!document.fullscreenElement) ensureFS(); }
+        });
+
+        /* ===== انطلاق ===== */
+        showQuestion();
+    </script>
+</body>
+
+</html>
+
