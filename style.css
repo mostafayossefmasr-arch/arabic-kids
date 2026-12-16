@@ -3,7 +3,7 @@
   --yellow:#FFC93C; --coral:#FF6B6B; --blue:#4D96FF; --green:#38C172; --purple:#9B5DE5; --pink:#FF8FAB;
   --ink:#2B2D42; --muted:#6B6F85; --bg:#FFF9EC; --card:#FFFFFF; --line:#F1E6CC;
   --radius:26px; --shadow:0 10px 30px rgba(43,45,66,.10);
-  --fs:1;
+  --fs:1; --brand-2:#1B3A9E;
 }
 body[data-font="1"]{--fs:1.12}
 body[data-font="2"]{--fs:1.25}
@@ -26,14 +26,21 @@ button{font-family:inherit; cursor:pointer}
 :focus-visible{outline:4px solid var(--blue); outline-offset:3px; border-radius:12px}
 
 /* ===== الرأس ===== */
-.site-header{position:sticky; top:0; z-index:50; background:rgba(255,249,236,.94); backdrop-filter:blur(8px); border-bottom:3px solid var(--yellow)}
+.site-header{position:sticky; top:0; z-index:50; background:#FF9A1F; border-bottom:3px solid #E07B00; overflow:hidden}
+/* شريط ضوء فاتح يبدأ من اليمين ويمشي حتى اليسار ثم يتكرر */
+.site-header::before{content:""; position:absolute; top:0; bottom:0; right:0; width:45%; pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+  transform:translateX(100%); animation:header-sweep 6s linear infinite}
+@keyframes header-sweep{from{transform:translateX(100%)} to{transform:translateX(-230%)}}
+.header-in{position:relative; z-index:1}
 .header-in{display:flex; align-items:center; gap:18px; padding:10px 0; flex-wrap:wrap}
-.brand{display:flex; align-items:center; gap:10px; font-family:'Baloo Bhaijaan 2'; font-weight:800; font-size:1.45rem}
-.brand b{color:var(--coral)}
+.brand{display:flex; align-items:center; gap:10px; font-family:'Baloo Bhaijaan 2'; font-weight:800; font-size:1.45rem; color:#111}
+.brand .b1{color:#111}
+.brand b{color:var(--brand-2)}
 .brand-mark{display:grid; place-items:center; width:48px; height:48px; border-radius:16px; background:var(--yellow); box-shadow:0 4px 0 #E0A800; font-size:1.6rem}
 .nav{display:flex; gap:6px; margin-inline-start:auto; flex-wrap:wrap}
 .nav a{padding:8px 16px; border-radius:999px; font-weight:700; transition:.2s}
-.nav a:hover{background:#FFE9A8}
+.nav a:hover{background:rgba(255,255,255,.45)}
 .nav a.active{background:var(--blue); color:#fff}
 .a11y{display:flex; gap:8px}
 .a11y-btn{border:2px solid var(--line); background:#fff; border-radius:999px; padding:6px 14px; font-weight:700; font-size:.85rem; color:var(--ink)}
@@ -185,17 +192,16 @@ main{min-height:60vh; outline:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg); opacity:.8}}
 
 /* ===== التذييل ===== */
-.site-footer{margin-top:70px; background:var(--ink); color:#fff; position:relative; padding-top:44px}
-.wave{position:absolute; top:-28px; left:0; right:0; height:30px; background:radial-gradient(circle at 20px 0,transparent 19px,var(--ink) 20px) 0 0/40px 30px repeat-x}
-.footer-in{display:flex; justify-content:space-between; gap:28px; flex-wrap:wrap; padding-bottom:20px}
-.f-brand{display:flex; gap:14px; align-items:center}
-.f-brand strong{font-family:'Baloo Bhaijaan 2'; font-size:1.4rem}
-.f-brand p{margin:0; opacity:.75}
-.site-footer h4{margin-bottom:10px; font-size:1.1rem}
+.site-footer{--foot:#2F6FDB; margin-top:56px; background:var(--foot); color:#fff; position:relative; padding-top:14px}
+.wave{position:absolute; top:-18px; left:0; right:0; height:20px; background:radial-gradient(circle at 20px 0,transparent 19px,var(--foot) 20px) 0 0/40px 20px repeat-x}
+.footer-in{display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding-bottom:10px}
+.f-brand{display:flex; gap:10px; align-items:center}
+.f-brand strong{font-family:'Baloo Bhaijaan 2'; font-size:1.2rem; line-height:1.2}
+.f-brand p{margin:0; opacity:.9; font-size:.85em; line-height:1.3}
 .social{display:flex; gap:10px; flex-wrap:wrap}
-.social a{display:grid; place-items:center; width:50px; height:50px; border-radius:16px; font-size:1.4rem; color:#fff; background:var(--bc); box-shadow:0 5px 0 rgba(0,0,0,.35); transition:.15s}
-.social a:hover{transform:translateY(-4px)}
-.copy{border-top:1px solid rgba(255,255,255,.15); text-align:center; padding:16px; font-size:.85em; opacity:.8}
+.social a{display:grid; place-items:center; width:42px; height:42px; border-radius:14px; font-size:1.2rem; color:#fff; background:var(--bc); box-shadow:0 4px 0 rgba(0,0,0,.25); border:2px solid rgba(255,255,255,.55); transition:.15s}
+.social a:hover{transform:translateY(-3px)}
+.copy{border-top:1px solid rgba(255,255,255,.25); text-align:center; padding:8px; font-size:.8em; opacity:.9}
 
 .empty{background:#fff; border:3px dashed var(--line); border-radius:var(--radius); padding:30px; text-align:center; color:var(--muted)}
 /* ===== الأنشطة الجاهزة (مجلد مرفوع) ===== */
@@ -205,9 +211,9 @@ main{min-height:60vh; outline:none}
 
 /* ===== الشعار ===== */
 .brand-logo{height:54px; width:auto; max-width:120px; object-fit:contain; border-radius:14px}
-.f-brand .brand-logo{height:60px; background:#fff; padding:4px; border-radius:16px}
-.nav-student{background:#FFE9A8; border:2px solid var(--yellow)}
-.nav-student:hover{background:var(--yellow)!important}
+.f-brand .brand-logo{height:44px; background:#fff; padding:3px; border-radius:14px}
+.nav-student{background:rgba(255,255,255,.55); border:2px solid #fff}
+.nav-student:hover{background:#fff!important}
 .nav-student.active{background:var(--blue)!important; border-color:var(--blue); color:#fff}
 
 /* ===== شاشات الطالب ===== */
