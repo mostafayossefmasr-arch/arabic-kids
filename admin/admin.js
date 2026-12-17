@@ -21,11 +21,13 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3200);
   }
   /* تنبيه «تغييرات غير منشورة» — يظهر أعلى كل الصفحات حتى تضغط «انشر الآن» */
-  const isDirty = () => { try { return localStorage.getItem('ta_dirty') === '1'; } catch (e) { return false; } };
-  const setDirty = v => { try { v ? localStorage.setItem('ta_dirty', '1') : localStorage.removeItem('ta_dirty'); } catch (e) { } };
+  const isDirty = () => Object.keys(DB.dirtyKeys()).length > 0;
+  const setDirty = v => { if (v) DB.markDirty('activities'); else DB.clearDirty(); };
+  const clearKey = k => { const o = DB.dirtyKeys(); delete o[k]; DB.clearDirty(); Object.keys(o).forEach(x => DB.markDirty(x)); };
+  const persistList = (key, list) => { DB.setWorkingList(key, list); DB.markDirty(key); refreshBanner(); };
   function refreshBanner() {
     const b = $('#banner'); if (!b) return;
-    b.innerHTML = isDirty() ? `<div class="banner"><span>⚠️ لديك تغييرات على الأنشطة <b>لم تُنشر بعد</b> (لن يراها الطلاب قبل النشر)</span><button class="btn sm ok" id="bn-pub">🚀 انشر الآن</button></div>` : '';
+    b.innerHTML = isDirty() ? `<div class="banner"><span>⚠️ لديك تغييرات <b>لم تُنشر بعد</b> (لن يراها الطلاب قبل النشر)</span><button class="btn sm ok" id="bn-pub">🚀 انشر الآن</button></div>` : '';
     const bt = $('#bn-pub'); if (bt) bt.onclick = () => publish();
   }
   const persist = () => { DB.setWorking(acts); setDirty(true); refreshBanner(); };
@@ -76,7 +78,7 @@
   }
 
   /* ================= الهيكل ================= */
-  const NAV = [['home', '🏠', 'نظرة عامة'], ['acts', '🎮', 'الأنشطة'], ['students', '🧒', 'الطلاب'], ['resets', '🔑', 'طلبات كلمة المرور'], ['files', '🗂️', 'الملفات'], ['settings', '⚙️', 'الإعدادات والنشر']];
+  const NAV = [['home', '🏠', 'نظرة عامة'], ['acts', '🎮', 'الأنشطة'], ['posters', '🖼️', 'البوسترات'], ['tools', '📚', 'الأدوات والكتب'], ['videos', '🎬', 'الفيديوهات'], ['library', '🗃️', 'مكتبة الصور والأصوات'], ['students', '🧒', 'الطلاب'], ['resets', '🔑', 'طلبات كلمة المرور'], ['files', '🗂️', 'ملفات عامة'], ['settings', '⚙️', 'الإعدادات والنشر']];
   const pending = () => DB.resets().filter(r => r.status === 'pending').length;
 
   function shell() {
@@ -95,10 +97,10 @@
 
   function go(v) {
     view = v; if (v !== 'editor') { /* keep cur only for editor */ }
-    $$('.side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'editor' ? 'acts' : v)));
+    $$('.side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'editor' || v === 'upload' ? 'acts' : v)));
     const n = pending(), bd = $('#bdg'); if (bd) { bd.textContent = n; bd.classList.toggle('hidden', !n); }
     const main = $('#main');
-    ({ home: viewHome, acts: viewActs, editor: viewEditor, upload: viewUpload, students: viewStudents, resets: viewResets, files: viewFiles, settings: viewSettings })[v](main);
+    Object.assign({ home: viewHome, acts: viewActs, editor: viewEditor, upload: viewUpload, students: viewStudents, resets: viewResets, files: viewFiles, settings: viewSettings }, ADMX.views)[v](main);
     refreshBanner();
     window.scrollTo(0, 0);
   }
@@ -158,7 +160,7 @@
       } catch (err) { toast('الملف غير صالح: يجب أن يكون JSON لقائمة أنشطة صحيحة', true); }
     };
     $('#pub', m).onclick = () => publish();
-    $('#rst', m).onclick = async () => { if (confirm('سيتم التخلي عن كل تعديلاتك غير المنشورة والعودة للأنشطة الأصلية. متابعة؟')) { DB.clearWorking(); setDirty(false); await loadActs(); refreshBanner(); toast('تم الاسترجاع'); viewActs(m); } };
+    $('#rst', m).onclick = async () => { if (confirm('سيتم التخلي عن كل تعديلاتك غير المنشورة والعودة للأنشطة الأصلية. متابعة؟')) { DB.clearWorking(); clearKey('activities'); await loadActs(); refreshBanner(); toast('تم الاسترجاع'); viewActs(m); } };
   }
   function download(name, text) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -206,6 +208,17 @@
     return '';
   }
 
+  /* زر «من المكتبة» بجانب حقول الصور (الصورة / الإيموجي / طرف التوصيل) */
+  function addPickers(root) {
+    $$('input[data-p]', root).forEach(inp => {
+      if (!/(\.visual|\.emoji|\.a)$/.test(inp.dataset.p) || inp.dataset.pk) return;
+      inp.dataset.pk = 1;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm alt pick-btn'; b.textContent = '📚 من المكتبة';
+      b.onclick = async () => { const p = await ADMX.pickImage(); if (p) { inp.value = p; setPath(cur, inp.dataset.p, p); } };
+      inp.insertAdjacentElement('afterend', b);
+    });
+  }
+
   function viewEditor(m) {
     const a = cur;
     m.innerHTML = `<h1>${isNew ? 'نشاط جديد' : 'تعديل النشاط'}</h1><p class="sub">${isNew ? 'املأ البيانات ثم احفظ.' : 'عدّل ما تريد ثم احفظ.'}</p>
@@ -220,7 +233,8 @@
       <div class="card" id="te">${typeEditor()}</div>
       <div class="sticky-save"><button class="btn ok" id="save">💾 حفظ</button><button class="btn alt" id="cancel">إلغاء</button><span class="msg err" id="m"></span></div>`;
 
-    const redraw = () => { $('#te', m).innerHTML = typeEditor(); };
+    const redraw = () => { $('#te', m).innerHTML = typeEditor(); addPickers(m); };
+    addPickers(m);
     m.oninput = m.onchange = e => {
       const t = e.target, p = t.dataset && t.dataset.p; if (!p) return;
       if (t.type === 'radio') { if (t.checked) setPath(cur, p, +t.dataset.num); return; }
@@ -346,7 +360,13 @@
     if (skipConfirm !== true && !confirm('سيتم نشر ' + acts.length + ' نشاط على GitHub ليظهر للجميع. متابعة؟')) return false;
     try {
       toast('جارٍ النشر...');
-      await ghPut('content/activities.json', b64(JSON.stringify(acts, null, 2)), 'تحديث الأنشطة من لوحة التحكم');
+      const keys = Object.keys(DB.dirtyKeys()); if (!keys.includes('activities')) keys.push('activities');
+      const NAMES = { activities: 'الأنشطة', posters: 'البوسترات', tools: 'الأدوات والكتب', videos: 'الفيديوهات' };
+      for (const k of keys) {
+        const data = k === 'activities' ? acts : ADMX.lists[k];
+        if (!data) continue;
+        await ghPut('content/' + k + '.json', b64(JSON.stringify(data, null, 2)), 'تحديث ' + (NAMES[k] || k) + ' من لوحة التحكم');
+      }
       const c = DB.ghGet(); c.lastPublish = Date.now(); DB.ghSet(c);
       setDirty(false); refreshBanner();
       toast('تم النشر ✅ يظهر على الموقع خلال دقيقة تقريبًا');
@@ -508,9 +528,12 @@
   /* ================= البدء ================= */
   async function start() {
     await loadActs();
+    await ADMX.loadLists();
     if (!DB.adminExists()) return setupScreen();
     if (!DB.adminSession()) return loginScreen();
     shell();
   }
+  /* واجهة مشتركة مع extra.js */
+  window.ADM = { DB, esc, toast, go, gh, ghPut, ghPutRetry, b64, readB64, persistList };
   start();
 })();
