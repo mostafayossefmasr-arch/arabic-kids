@@ -71,10 +71,28 @@
       <div class="poster-img">${p.image ? `<img src="${p.image}" alt="${p.title}" loading="lazy">` : p.emoji}</div>
       <div class="poster-body"><h3>${p.title}</h3><p>${p.desc}</p>
       ${p.image ? `<a class="btn alt" style="padding:6px 16px;font-size:.9em" href="${p.image}" target="_blank" rel="noopener" download>عرض / تحميل</a>` : '<span class="pill">قريبًا</span>'}</div></article>`;
-  const toolCard = t => `<article class="tool" style="--c:${t.color}">
-      <div class="tool-ic">${t.emoji}</div>
-      <div><h3>${t.title}</h3><p>${t.desc}</p><span class="pill" style="--c:${t.color}">${t.kind}</span>
-      ${t.link ? `<a class="btn green" style="padding:5px 16px;font-size:.9em" href="${t.link}" target="_blank" rel="noopener">فتح / تحميل</a>` : '<span class="pill">قريبًا</span>'}</div></article>`;
+  const toolCard = t => {
+    const soon = t.badge === 'soon' || !t.link;
+    return `<article class="tool" style="--c:${t.color}">
+      <div class="tool-ic">${t.cover ? `<img src="${t.cover}" alt="" loading="lazy">` : t.emoji}</div>
+      <div><h3>${t.title}${t.badge === 'new' ? ' <span class="pill new">جديد ✨</span>' : ''}</h3><p>${t.desc}</p><span class="pill" style="--c:${t.color}">${t.kind}</span>
+      ${soon ? '<span class="pill">قريبًا</span>' : `<a class="btn green" style="padding:5px 16px;font-size:.9em" href="${t.link}" target="_blank" rel="noopener">فتح / تحميل</a>`}</div></article>`;
+  };
+
+  /* ---------- الفيديوهات (روابط يوتيوب) ---------- */
+  let VIDEOS = [];
+  const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtube-nocookie\.com\/embed\/)([\w-]{11})/); return m ? m[1] : ''; };
+  const videoCard = v => {
+    const id = v.id || ytId(v.url), e = TA_DB.esc;
+    if (!id) return '';
+    const thumb = v.thumb || `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+    return `<a class="video" href="https://www.youtube.com/watch?v=${e(id)}" target="_blank" rel="noopener" aria-label="مشاهدة الفيديو: ${e(v.title)}">
+      <div class="video-thumb"><img src="${e(thumb)}" alt="" loading="lazy" onerror="this.remove()"><span class="play" aria-hidden="true">▶</span></div>
+      <h3>${e(v.title)}</h3></a>`;
+  };
+
+  /* صورة من المكتبة أو إيموجي: إن كانت القيمة مسار صورة تُعرض كصورة */
+  const vis = v => /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(String(v || '')) ? `<img class="vis-img" src="${TA_DB.esc(v)}" alt="">` : v;
   const head = (title, sub, link, linkText) => `<div class="section-head"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${link ? `<a class="more" href="${link}">${linkText} ←</a>` : ''}</div>`;
 
   /* ---------- الصفحات ---------- */
@@ -119,7 +137,8 @@
 
     posters() {
       return `<div class="container"><div class="page-title"><div class="badge">🖼️</div><div><h1>بوسترات تعليمية</h1><p>اعرضها أو حمّلها واطبعها</p></div></div>
-        <section class="section"><div class="poster-grid">${POSTERS.map(posterCard).join('')}</div></section></div>`;
+        <section class="section">${POSTERS.length ? `<div class="poster-grid">${POSTERS.map(posterCard).join('')}</div>` : '<div class="empty">سيتم إضافة البوسترات قريبًا 🌱</div>'}</section>
+        ${VIDEOS.length ? `<section class="section" id="videos">${head('🎬 فيديوهات تعليمية', 'اضغط على الفيديو لمشاهدته على يوتيوب')}<div class="video-grid">${VIDEOS.map(videoCard).join('')}</div></section>` : ''}</div>`;
     },
 
     tools() {
@@ -201,7 +220,7 @@
     /* اختيار من متعدد */
     function showChoice(s) {
       stage.innerHTML = `<div class="card"><div class="qtext"><span>${s.q}</span><button class="speak" data-say="${s.q}" aria-label="استمع للسؤال">🔊</button></div>
-        ${s.visual ? `<div class="visual">${s.visual}</div>` : ''}
+        ${s.visual ? `<div class="visual">${vis(s.visual)}</div>` : ''}
         <div class="options">${s.options.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div class="feedback" id="fb"></div></div>`;
       say(s.q);
       let missed = false;
@@ -225,7 +244,7 @@
       function draw() {
         const done = placed.length === s.tokens.length;
         stage.innerHTML = `<div class="card"><div class="qtext"><span>${s.prompt}</span><button class="speak" data-say="${s.prompt}" aria-label="استمع">🔊</button></div>
-          ${s.visual ? `<div class="visual">${s.visual}</div>` : ''}
+          ${s.visual ? `<div class="visual">${vis(s.visual)}</div>` : ''}
           <div class="slots">${s.tokens.map((t, i) => `<div class="slot ${placed[i] !== undefined ? 'filled' : ''}">${placed[i] !== undefined ? placed[i] : ''}</div>`).join('')}</div>
           ${done ? `<div class="joined">${placed.join(s.join)}</div>` : `<div class="pool">${pool.map(p => `<button class="tok" data-id="${p.id}">${p.t}</button>`).join('')}</div>`}
           <div class="feedback ${done ? 'good' : ''}" id="fb">${done ? pick(PRAISE) : ''}</div></div>`;
@@ -245,7 +264,7 @@
       const rights = shuffle(s.pairs.map((p, i) => ({ b: p.b, i })));
       let sel = null, mistakes = 0; const done = new Set();
       stage.innerHTML = `<div class="card"><div class="match">
-        <div class="match-col">${s.pairs.map((p, i) => `<button class="match-btn" data-l="${i}">${p.a}</button>`).join('')}</div>
+        <div class="match-col">${s.pairs.map((p, i) => `<button class="match-btn" data-l="${i}">${vis(p.a)}</button>`).join('')}</div>
         <div class="match-col">${rights.map(r => `<button class="match-btn" data-r="${r.i}">${r.b}</button>`).join('')}</div></div><div class="feedback" id="fb"></div></div>`;
       $$('[data-l]', stage).forEach(b => b.onclick = () => {
         $$('[data-l]', stage).forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = +b.dataset.l; fb('');
@@ -265,7 +284,7 @@
     /* صفحة قصة */
     function showPage(s) {
       const last = s.n === s.total - 1;
-      stage.innerHTML = `<div class="card page-card"><div class="visual">${s.emoji}</div>
+      stage.innerHTML = `<div class="card page-card"><div class="visual">${vis(s.emoji)}</div>
         <p class="story-text">${s.text}</p>
         <div class="story-nav">
           <button class="btn alt" id="prev" ${s.n === 0 ? 'disabled' : ''}>→ السابقة</button>
@@ -328,14 +347,19 @@
   window.addEventListener('hashchange', route);
 
   /* تحميل الأنشطة: نسخة المعاينة (لوحة التحكم) ← content/activities.json المنشور ← data.js */
-  async function loadContent() {
-    const swap = list => ACTIVITIES.splice(0, ACTIVITIES.length, ...list);
-    const w = TA_DB.getWorking();
+  /* القوائم الأخرى (بوسترات / أدوات وكتب / فيديوهات): نسخة المعاينة ← content/*.json ← data.js
+     هنا تُقبل القائمة الفارغة أيضًا، حتى يمكن حذف كل العناصر */
+  async function loadList(key, target, allowEmpty) {
+    const swap = list => target.splice(0, target.length, ...list);
+    const w = key === 'activities' ? TA_DB.getWorking() : TA_DB.getWorkingList(key);
     if (w) return swap(w);
     try {
-      const r = await fetch('content/activities.json', { cache: 'no-store' });
-      if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) swap(j); }
-    } catch (e) { /* نستخدم الأنشطة الافتراضية من data.js */ }
+      const r = await fetch('content/' + key + '.json', { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j) && (allowEmpty || j.length)) swap(j); }
+    } catch (e) { /* نستخدم الافتراضي */ }
+  }
+  async function loadContent() {
+    await Promise.all([loadList('activities', ACTIVITIES, false), loadList('posters', POSTERS, true), loadList('tools', TOOLS, true), loadList('videos', VIDEOS, true)]);
   }
   loadContent().then(route, route);
 })();

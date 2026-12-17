@@ -139,6 +139,13 @@ const TA_DB = (function () {
   const getWorking = () => { const w = rd(L, 'ta_activities_working', null); return Array.isArray(w) && w.length ? w : null; };
   const setWorking = list => wr(L, 'ta_activities_working', list);
   const clearWorking = () => rm(L, 'ta_activities_working');
+  /* قوائم أخرى (posters / tools / videos) + تتبّع ما لم يُنشر بعد */
+  const getWorkingList = k => { const w = rd(L, 'ta_working_' + k, null); return Array.isArray(w) ? w : null; };
+  const setWorkingList = (k, list) => wr(L, 'ta_working_' + k, list);
+  const clearWorkingList = k => rm(L, 'ta_working_' + k);
+  const dirtyKeys = () => rd(L, 'ta_dirty_keys', {});
+  const markDirty = k => { const o = dirtyKeys(); o[k] = 1; wr(L, 'ta_dirty_keys', o); };
+  const clearDirty = () => rm(L, 'ta_dirty_keys');
   const ghGet = () => rd(L, 'ta_gh', { owner: '', repo: '', branch: 'main', token: '', lastPublish: 0 });
   const ghSet = v => wr(L, 'ta_gh', v);
 
@@ -149,6 +156,6 @@ const TA_DB = (function () {
     students, deleteStudent, setStudentPassword, resets, setResetStatus, deleteReset,
     adminExists, adminCreate, adminLogin, adminSession, adminLogout, adminChangePassword,
     getStarsMap, saveStar,
-    getWorking, setWorking, clearWorking, ghGet, ghSet,
+    getWorking, setWorking, clearWorking, getWorkingList, setWorkingList, clearWorkingList, dirtyKeys, markDirty, clearDirty, ghGet, ghSet,
   };
 })();
